@@ -10,9 +10,9 @@
 *Pure Python 3.9+ standard library (`numpy` optional for `.npz` profiling & numeric checks). Zero LLM calls. Zero network calls. Zero telemetry. Optional MCP server included.*
 
 ```text
-# 1. Collapse 412 lines of repetitive training logs into 716 est. tokens (-91.7%, zero keywords)
+# 1. Collapse 412 lines of repetitive training logs into 714 est. tokens (-91.7%, unsupervised clustering + anomaly filter)
 $ cat examples/sample_train.log | tokendiet inspect -
-[inspect: 8,592 -> 716 est. tokens (-91.7%)]
+[inspect: 8,592 -> 714 est. tokens (-91.7%)]
 LOG stdin: 412 lines -> 10 distinct templates (unsupervised clustering)
   dominant_patterns (collapsed): [x370 | L4..L411] [STEP] ...
   anomaly_lines (2 matches):
@@ -28,7 +28,7 @@ Decision: ACCEPT
 ```
 
 > **Why CLI + `SKILL.md` first (instead of MCP-first)?**
-> Connecting a local MCP server injects JSON tool schemas into every turn's prompt prefix — ironic for a tool built to reduce context bloat. Running `tokendiet` as a **CLI + Agent Skill** (`skills/tokendiet/SKILL.md`) incurs near-zero idle token overhead, works natively across Claude Code, Codex, Cursor, and Antigravity, and composes cleanly with shell pipes and lifecycle hooks. An optional stdio MCP server (`tokendiet mcp`) is still included for desktop/non-shell clients.
+> For a local Python utility, running `tokendiet` as a **CLI + Agent Skill** (`skills/tokendiet/SKILL.md`) works directly through the agent's native shell, composes with pipes and `PostToolUse` hooks, and avoids extra MCP server process/schema overhead across clients (especially clients without deferred MCP tool loading). An optional stdio MCP server (`tokendiet mcp`) is still included for non-shell/desktop clients.
 
 ---
 
@@ -40,19 +40,23 @@ Decision: ACCEPT
 npx skills add Andrea010725/tokendiet
 ```
 
-Works out of the box with **Claude Code, Codex CLI, Cursor, Antigravity, and OpenCode** (reads [`skills/tokendiet/SKILL.md`](skills/tokendiet/SKILL.md), ~30-token idle footprint).
+Works out of the box with **Claude Code, Codex CLI, Cursor, Antigravity, and OpenCode** (reads [`skills/tokendiet/SKILL.md`](skills/tokendiet/SKILL.md)).
 
-### 2. Install or run the CLI (zero third-party dependencies)
+### 2. Install or run the CLI (pinned to `v0.3.0`)
 
 ```bash
-# Try immediately with uvx (no clone, no virtualenv)
-uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet --version
+# Quick one-off run via uvx (ephemeral; does not add `tokendiet` to PATH)
+uvx --from git+https://github.com/Andrea010725/tokendiet@v0.3.0 tokendiet --version
 
-# Or install locally (add [numeric] for .npz profiling & built-in numpy gate primitives)
-pip install "git+https://github.com/Andrea010725/tokendiet#egg=tokendiet[numeric]"
+# Persistent install onto PATH (recommended, required if you enable the PostToolUse hook below)
+uv tool install "git+https://github.com/Andrea010725/tokendiet@v0.3.0"
+# Or with pip (include [numeric] for .npz profiling & built-in numpy gate primitives):
+pip install "git+https://github.com/Andrea010725/tokendiet@v0.3.0#egg=tokendiet[numeric]"
 ```
 
 ### 3. Optional: Zero-Token Automatic Numerical Gate Hook (`PostToolUse`)
+
+> **Prerequisite:** `hooks/hooks.json` invokes `tokendiet hook-gate` from your `PATH`, so install `tokendiet` persistently first using `uv tool install` or `pip install` above (temporary `uvx` runs do not put `tokendiet` on `PATH`).
 
 Instead of relying on an agent to *remember* to verify math edits, wire `tokendiet hook-gate` into `PostToolUse` (also bundled in [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and [`hooks/hooks.json`](hooks/hooks.json)):
 
@@ -83,7 +87,7 @@ Instead of relying on an agent to *remember* to verify math edits, wire `tokendi
 **Claude Code:**
 ```bash
 claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
-  uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet mcp
+  uvx --from git+https://github.com/Andrea010725/tokendiet@v0.3.0 tokendiet mcp
 ```
 
 **Cursor / Codex / Antigravity (`mcp.json`):**
@@ -92,7 +96,7 @@ claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
   "mcpServers": {
     "tokendiet": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Andrea010725/tokendiet", "tokendiet", "mcp"],
+      "args": ["--from", "git+https://github.com/Andrea010725/tokendiet@v0.3.0", "tokendiet", "mcp"],
       "env": {
         "PYTHONUNBUFFERED": "1"
       }

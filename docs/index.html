@@ -340,11 +340,12 @@
       <pre># 1. Install Agent Skill (Claude Code / Codex / Cursor / OpenCode)
 npx skills add Andrea010725/tokendiet
 
-# 2. Run or install CLI (zero network calls, zero telemetry)
-uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet --version
+# 2. Install CLI onto PATH (pinned to v0.3.0; required for PostToolUse hook)
+uv tool install "git+https://github.com/Andrea010725/tokendiet@v0.3.0"
+# Or with pip + numpy numeric extras:
+# pip install "git+https://github.com/Andrea010725/tokendiet@v0.3.0#egg=tokendiet[numeric]"
 
-# 3. Optional PostToolUse hook (auto-runs sibling *.gate.py on edit;
-#    silent 0ms no-op when no .gate.py exists)
+# 3. Optional PostToolUse hook (auto-runs sibling *.gate.py on edit)
 # See hooks/hooks.json &amp; .claude-plugin/plugin.json</pre>
       <pre># CLI &amp; stdin piping (pure stdlib; optional numpy)
 cat examples/sample_train.log | tokendiet inspect -
@@ -366,7 +367,7 @@ tokendiet hook-gate examples/focal_loss.py</pre>
 <script>
 const DEMOS = {
   log: {
-    title: "Unsupervised Training Log Clustering (zero hardcoded keywords)",
+    title: "Unsupervised Training Log Clustering (+ Anomaly Regex Filter)",
     badge: "-91.7% static size",
     badgeClass: "",
     rawLabel: "Raw examples/sample_train.log (412 lines)",

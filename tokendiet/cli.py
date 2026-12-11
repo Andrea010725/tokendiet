@@ -99,16 +99,17 @@ def _cmd_init_gate(args: argparse.Namespace) -> int:
     if not target.exists() or not target.is_file():
         print(f"Error: Python file not found: {target}", file=sys.stderr)
         return 1
+    out_path = Path(args.output) if args.output else None
     try:
-        template = scaffold_gate(target)
+        template = scaffold_gate(target, output_file=out_path)
     except SyntaxError as exc:
         print(f"Error: failed to parse {target}: {exc}", file=sys.stderr)
         return 1
-    if args.output:
-        out_path = Path(args.output)
+    if out_path is not None:
         if out_path.exists() and not args.force:
             print(f"Error: {out_path} already exists (pass --force to overwrite)", file=sys.stderr)
             return 1
+        out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(template, encoding="utf-8")
         print(f"Wrote three-layer gate scaffold to {out_path}")
         return 0

@@ -249,6 +249,66 @@ class TestEvidenceGate(unittest.TestCase):
         self.assertIn("@self_consistency", code)
         self.assertIn("@definition_anchor", code)
 
+    def test_init_gate_cross_directory_imports_work_with_gate_and_hook(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            src_dir = td / "src"
+            src_dir.mkdir()
+            loss_py = src_dir / "loss.py"
+            loss_py.write_text("def sq(x: int) -> int:\n    return x * x\n", encoding="utf-8")
+            tests_gate = td / "tests" / "loss.gate.py"
+
+            # 1. Exact SKILL.md layout: src/loss.py -> tests/loss.gate.py
+            p_init = subprocess.run(
+                [sys.executable, "-m", "tokendiet", "init-gate", str(loss_py), "-o", str(tests_gate)],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(p_init.returncode, 0, msg=p_init.stderr)
+            self.assertTrue(tests_gate.exists())
+            scaffold_text = tests_gate.read_text(encoding="utf-8")
+            self.assertIn("../src", scaffold_text)
+
+            # Replace NotImplementedError placeholders and run via BOTH `gate` and `hook-gate`
+            filled = (
+                scaffold_text.replace('raise NotImplementedError("Fill in @contract check for sq")', 'assert isinstance(sq(2), int); return "ok"')
+                .replace('raise NotImplementedError("Fill in @self_consistency check for sq")', 'assert sq(-3) == sq(3); return "ok"')
+                .replace('raise NotImplementedError("Fill in @definition_anchor check for sq")', 'assert sq(4) == 16; return "ok"')
+            )
+            tests_gate.write_text(filled, encoding="utf-8")
+
+            rec = run_gate(tests_gate)
+            self.assertEqual(rec.decision, GateDecision.ACCEPT, msg=rec.render())
+
+            p_hook = subprocess.run(
+                [sys.executable, "-m", "tokendiet", "hook-gate"],
+                cwd=str(REPO_ROOT),
+                input=json.dumps({"tool_name": "Edit", "tool_input": {"file_path": str(loss_py)}}),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual(p_hook.returncode, 0, msg=p_hook.stderr)
+            self.assertIn("ACCEPT", p_hook.stdout)
+
+            # 2. External output directory (like `-o /tmp/foo.gate.py`): must import target cleanly without ModuleNotFoundError
+            with tempfile.TemporaryDirectory() as ext_tmp:
+                ext_gate = Path(ext_tmp) / "external_loss.gate.py"
+                p_ext = subprocess.run(
+                    [sys.executable, "-m", "tokendiet", "init-gate", str(loss_py), "-o", str(ext_gate)],
+                    cwd=str(REPO_ROOT),
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+                self.assertEqual(p_ext.returncode, 0, msg=p_ext.stderr)
+                rec_ext = run_gate(ext_gate)
+                self.assertEqual(rec_ext.decision, GateDecision.FAIL)
+                self.assertNotIn("ModuleNotFoundError", rec_ext.render())
+                self.assertIn("NotImplementedError", rec_ext.render())
+
     @unittest.skipUnless(HAS_NUMPY, "numpy not installed")
     def test_programmatic_gate_suite_and_math_primitives(self) -> None:
         suite = GateSuite(name="math_suite")

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import subprocess
 import sys
@@ -461,15 +462,15 @@ class GateSuite:
 # ---------------------------------------------------------------------------
 
 _SUBPROCESS_HARNESS = r"""
-import importlib.util, json, sys, time, traceback
+import importlib.util, json, os, sys, time, traceback
 from pathlib import Path
 
 gate_path = Path(sys.argv[1]).resolve()
 repo_root = Path(sys.argv[2]).resolve()
-if str(repo_root) not in sys.path:
-    sys.path.insert(0, str(repo_root))
-if str(gate_path.parent) not in sys.path:
-    sys.path.insert(0, str(gate_path.parent))
+cwd_path = Path(os.getcwd()).resolve()
+for p in (cwd_path / "src", cwd_path, repo_root, gate_path.parent):
+    if p.exists() and str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
 spec = importlib.util.spec_from_file_location("_td_gate_mod", str(gate_path))
 mod = importlib.util.module_from_spec(spec)
@@ -651,8 +652,13 @@ def find_sibling_gate(edited_file: Path) -> Optional[Path]:
     return None
 
 
-def scaffold_gate(target_file: Path) -> str:
-    """Generate a starter three-layer `.gate.py` template from a Python module's public functions."""
+def scaffold_gate(target_file: Path, output_file: Optional[Path] = None) -> str:
+    """Generate a starter three-layer `.gate.py` template from a Python module's public functions.
+
+    When `output_file` is in a different directory than `target_file` (for example `tests/loss.gate.py`
+    for `src/loss.py`, or `/tmp/focal_loss.gate.py`), emits a portable `sys.path` setup so the gate
+    imports the target module cleanly from anywhere.
+    """
     fp = Path(target_file).resolve()
     src = fp.read_text(encoding="utf-8", errors="ignore")
     tree = ast.parse(src)
@@ -665,11 +671,36 @@ def scaffold_gate(target_file: Path) -> str:
     primary = funcs[0] if funcs else "target_fn"
     imports_str = ", ".join(funcs[:6]) if funcs else primary
 
+    path_setup = ""
+    run_hint = f"{mod_name}.gate.py"
+    if output_file is not None:
+        out_p = Path(output_file).resolve()
+        run_hint = str(output_file)
+        if out_p.parent != fp.parent:
+            try:
+                rel_dir = os.path.relpath(fp.parent, out_p.parent)
+                rel_parts = Path(rel_dir).parts
+                # Use portable relative path if within 3 parent hops; otherwise absolute path
+                if rel_parts.count("..") <= 3:
+                    path_expr = f"(Path(__file__).resolve().parent / {rel_dir!r}).resolve()"
+                else:
+                    path_expr = f"Path({str(fp.parent)!r})"
+            except ValueError:
+                path_expr = f"Path({str(fp.parent)!r})"
+            path_setup = (
+                "import sys\n"
+                "from pathlib import Path\n\n"
+                f"_TARGET_DIR = {path_expr}\n"
+                "if str(_TARGET_DIR) not in sys.path:\n"
+                "    sys.path.insert(0, str(_TARGET_DIR))\n\n"
+            )
+
     return (
         f'"""Three-layer verification gate for `{fp.name}`.\n\n'
-        f"Run with: tokendiet gate {mod_name}.gate.py\n"
+        f"Run with: tokendiet gate {run_hint}\n"
         f'"""\n\n'
         f"from __future__ import annotations\n\n"
+        f"{path_setup}"
         f"from {mod_name} import {imports_str}\n"
         f"from tokendiet.gate import (\n"
         f"    contract,\n"
