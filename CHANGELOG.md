@@ -5,7 +5,8 @@ All notable changes to `tokendiet` are documented here.
 ## [0.3.0] - 2026-12-11
 
 ### Added
-- Pure-stdlib stdio MCP server (`tokendiet mcp`) exposing `tokendiet_inspect`, `tokendiet_zoom`, `tokendiet_run_cmd`, and `tokendiet_gate`.
+- Zero-dependency Python CLI (`tokendiet inspect | zoom | run-cmd | gate | init-gate | mcp`) and universal Agent Skill (`skills/tokendiet/SKILL.md`) for Claude Code, Codex, Cursor, and Antigravity with near-zero idle token overhead.
+- Optional pure-stdlib stdio MCP server (`tokendiet mcp`) for non-shell/desktop clients exposing `tokendiet_inspect`, `tokendiet_zoom`, `tokendiet_run_cmd`, and `tokendiet_gate`.
 - Unsupervised log template clustering, CSV/TSV/JSON/JSONL/NPZ profiling, Python AST L1 contract skeletons, and `±6`-line crash pinning.
 - `stdin` stream distillation (`tokendiet inspect -`) for piping training logs or test output directly.
 - Root `.gitignore` support and automatic skipping of ML binary weights (`.pt`, `.pth`, `.ckpt`, `.safetensors`, `.onnx`, `.parquet`, `.h5`).

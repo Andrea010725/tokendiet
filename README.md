@@ -5,9 +5,9 @@
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-34d399.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency MCP & CLI context distillation and three-layer numerical verification for AI coding agents on Python and ML repositories.**
+**Zero-dependency CLI + Agent Skill (`SKILL.md`) for selective context distillation and three-layer numerical verification in Python and ML repositories.**
 
-*Pure Python 3.9+ standard library (`numpy` optional for `.npz` profiling & numeric checks). Zero LLM calls inside the tool. Zero edits to your agent's system prompt.*
+*Pure Python 3.9+ standard library (`numpy` optional for `.npz` profiling & numeric checks). Zero LLM calls inside the tool. Optional MCP server included for non-shell clients.*
 
 ```text
 # 1. Collapse 412 lines of repetitive training logs into 716 est. tokens (-91.7%, zero keywords)
@@ -27,19 +27,53 @@ $ tokendiet gate examples/focal_loss.gate.py
 Decision: ACCEPT
 ```
 
+> **Why CLI + `SKILL.md` first (instead of MCP-first)?**
+> Connecting a local MCP server injects JSON tool schemas into every turn's prompt prefix — ironic for a tool built to reduce context bloat. Running `tokendiet` as a **CLI + Agent Skill** (`skills/tokendiet/SKILL.md`) incurs near-zero idle token overhead, works natively across Claude Code, Codex, Cursor, and Antigravity, and composes cleanly with shell pipes and lifecycle hooks. An optional stdio MCP server (`tokendiet mcp`) is still included for desktop/non-shell clients.
+
 ---
 
-## 30-Second Setup (Zero-Clone `uvx` MCP)
+## 30-Second Setup (CLI + Agent Skill)
 
-### Claude Code (1-line CLI)
+### 1. Run via `uvx` (zero clone) or install locally
 
+```bash
+# Try immediately with uvx (no clone, no virtualenv)
+uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet --version
+
+# Or install locally (add [numeric] for .npz profiling & built-in numpy gate primitives)
+pip install "git+https://github.com/Andrea010725/tokendiet#egg=tokendiet[numeric]"
+```
+
+### 2. Drop in the Agent Skill (`SKILL.md`)
+
+Copy [`skills/tokendiet/SKILL.md`](skills/tokendiet/SKILL.md) into your agent's skills directory (e.g. `.claude/skills/tokendiet/SKILL.md`, `.agents/skills/tokendiet/SKILL.md`, or `.cursor/skills/tokendiet/SKILL.md`):
+
+```bash
+mkdir -p .claude/skills/tokendiet
+curl -fsSL https://raw.githubusercontent.com/Andrea010725/tokendiet/main/skills/tokendiet/SKILL.md \
+  -o .claude/skills/tokendiet/SKILL.md
+```
+
+The skill teaches your coding agent **when to use `tokendiet`** (noisy training/CI logs, dirty CSV/JSONL tables, `.npz` arrays, and `.gate.py` numerical checks) and **when to skip it** (use native `rg`/`grep` for known symbol searches across multi-file repos).
+
+### 3. Optional: Zero-Token Pipe / Hook & MCP Server
+
+```bash
+# Pipe noisy logs or test runs directly (zero idle context overhead)
+python3 train.py 2>&1 | tokendiet inspect -
+pytest -v 2>&1 | tokendiet inspect -
+```
+
+<details>
+<summary>Optional: MCP Server Setup (for non-shell / desktop clients)</summary>
+
+**Claude Code:**
 ```bash
 claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
   uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet mcp
 ```
 
-### Cursor / Codex / Antigravity (`mcp.json`)
-
+**Cursor / Codex / Antigravity (`mcp.json`):**
 ```json
 {
   "mcpServers": {
@@ -54,28 +88,7 @@ claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
 }
 ```
 
-<details>
-<summary>Or install locally with pip (including optional NumPy numeric checks)</summary>
-
-```bash
-pip install "git+https://github.com/Andrea010725/tokendiet#egg=tokendiet[numeric]"
-# Then configure MCP with: "command": "python3", "args": ["-m", "tokendiet", "mcp"]
-```
-
 </details>
-
-### Recommended `CLAUDE.md` / `AGENTS.md` Routing Snippet
-
-Based on our paired A/B benchmarks below, **selective use beats blanket enforcement**. Drop these 6 lines into your project's agent instructions so it uses `tokendiet` only where it actually wins:
-
-```markdown
-## Tooling (tokendiet)
-- Use `tokendiet_inspect` on noisy training/CI logs, large or dirty CSV/TSV/JSONL tables, `.npz`/`.npy` arrays, and unfamiliar Python directories (skips `.gitignore` and `.pt`/`.safetensors` weights automatically).
-- Prefer native `rg`/`grep` when searching for a known symbol across a multi-file repo.
-- Use `tokendiet_zoom(..., with_deps=true)` when you need a single function plus its 1-hop local helper signatures in one call.
-- Use `tokendiet_run_cmd` for verbose test suites (`pytest`/`unittest`) to get `±6`-line crash context.
-- Use `tokendiet_gate` for numerical/ML modules that have a `.gate.py` suite.
-```
 
 ---
 
@@ -83,7 +96,7 @@ Based on our paired A/B benchmarks below, **selective use beats blanket enforcem
 
 Most context-compression tools only report static ratios against reading entire files raw (`-88%` to `-92%`). Real frontier agents do **not** read every file raw — they use `rg`/`grep`, `head`, and server-side prompt caching.
 
-We ran controlled paired A/B sessions on a **frontier coding agent** (fresh isolated sessions per arm, identical frozen acceptance tests, deduplicated provider token & prompt-cache usage). Reference USD costs use standard list API rates for comparison and are not billed invoices.
+We ran controlled paired A/B sessions via CLI on a **frontier coding agent** (fresh isolated sessions per arm, identical frozen acceptance tests, deduplicated provider token & prompt-cache usage). Reference USD costs use standard list API rates for comparison and are not billed invoices.
 
 ### Experiment 1: Context Distillation A/B (6 Context-Heavy Python/ML Tasks)
 
@@ -100,8 +113,8 @@ Arms: **Raw** (native search/read/shell) vs. **Token-Diet (Strict Adoption)** (f
 | `M2` · 19-file Python repo | 1/1 · 1/1 | 4 / 4 | **2,328** / 5,119 (+119.9%) | **\$0.0764** / \$0.1040 (+36.2%) | 142.6s / 142.3s (-0.2%) | **Native `grep` wins** |
 | **Total (Strict 6×2)** | **6/6 · 6/6** | 22 / **20** | **14,471** / 23,546 (**+62.7%**) | **\$0.4622** / \$0.5343 (**+15.6%**) | 733.8s / **689.6s** (**-6.0%**) | **Use selectively** |
 
-**Three lessons that shaped `v0.3.0`:**
-1. **Why forced repo skeletons lost on `M1`/`M2`:** Native `rg`/`grep` pulls only ~20 lines around a known symbol (~2K–3.5K uncached tokens), whereas dumping L1 skeletons of 16–19 files plus `zoom` bodies adds `+120%` uncached input. That is why `tokendiet_inspect`'s MCP description explicitly steers agents to use native `grep` for symbol lookups.
+**Three empirical lessons encoded directly into `skills/tokendiet/SKILL.md`:**
+1. **Why forced repo skeletons lost on `M1`/`M2`:** Native `rg`/`grep` pulls only ~20 lines around a known symbol (~2K–3.5K uncached tokens), whereas dumping L1 skeletons of 16–19 files plus `zoom` bodies adds `+120%` uncached input.
 2. **Where `inspect` genuinely won:** Messy structured data (`D1`: **-14.9%** ref cost, **-33.2%** latency) and long logs (`L1`: **-8.2%** ref cost, 3 vs. 4 calls), where one distilled pass eliminates exploratory shell turns.
 3. **Cold-cache confounding warning:** An earlier run appeared to show **-61.6%** uncached token reduction solely because call 1 of `L1 Raw` hit a cold server-side prompt cache (`cached=0` vs. `25,344`). A warm-cache repeat on `L1` measured identical uncached input (`2,345` vs. `2,345`, `0.0%`).
 
@@ -115,14 +128,14 @@ Arms: **Raw** (native search/read/shell) vs. **Token-Diet (Strict Adoption)** (f
 
 ---
 
-## CLI Quickstart & Piping
+## CLI Quickstart
 
 ```bash
-# Pipe any noisy training log or pytest stream directly via stdin
+# Distill noisy training logs or piped output via stdin
+tokendiet inspect examples/sample_train.log
 cat examples/sample_train.log | tokendiet inspect -
-python3 -m unittest discover -s tests -v 2>&1 | tokendiet inspect -
 
-# Inspect a directory (.gitignore-aware, skips .pt/.safetensors/.ckpt weights)
+# Inspect an unfamiliar directory (.gitignore-aware, skips .pt/.safetensors/.ckpt weights)
 tokendiet inspect tokendiet/ --glob "*.py"
 
 # Decorator-aware single-function zoom + 1-hop local deps in one call
@@ -169,8 +182,10 @@ tokendiet/
   __main__.py      # `python3 -m tokendiet` entry point
   distill.py       # Log clustering, stdin stream, CSV/JSON/NPZ profiling, .gitignore-aware L1/L2 zoom, crash pinning
   gate.py          # Three-layer decorators, numerical checks, isolated runner, EvidenceReceipt, init-gate scaffold
-  mcp_server.py    # Pure-stdlib JSON-RPC 2.0 stdio MCP server (4 tools)
-  cli.py           # CLI: inspect | zoom | run-cmd | gate | init-gate | mcp
+  cli.py           # Primary CLI: inspect | zoom | run-cmd | gate | init-gate | mcp
+  mcp_server.py    # Optional pure-stdlib JSON-RPC 2.0 stdio MCP server
+skills/
+  tokendiet/SKILL.md   # Agent Skill (Claude Code / Codex / Cursor / Antigravity)
 examples/
   focal_loss.py & focal_loss.gate.py
   masked_attention.py & masked_attention.gate.py

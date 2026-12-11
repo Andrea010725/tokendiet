@@ -175,11 +175,11 @@
 </head>
 <body>
 <div class="wrap">
-  <span class="pill">Token-Diet v0.3.0 · Pure Python Stdlib · MCP + CLI · Paired A/B Evaluated</span>
+  <span class="pill">Token-Diet v0.3.0 · Pure Python Stdlib · CLI + Agent Skill (Optional MCP)</span>
   <h1>Selective Context Distillation &amp; Numerical Verification for Python / ML Agents.</h1>
   <p class="lead">
-    A zero-dependency MCP and CLI layer for <strong>Claude Code, Codex, Cursor, and Antigravity</strong>.
-    Built for noisy training logs, dirty CSV/NPZ datasets, and three-layer numerical verification &mdash; accompanied by <strong>honest paired A/B benchmarks</strong> showing exactly where it helps and where native <code>grep</code> still wins.
+    A zero-dependency <strong>CLI &amp; Agent Skill (<code>SKILL.md</code>)</strong> for <strong>Claude Code, Codex, Cursor, and Antigravity</strong> &mdash; zero idle MCP schema tax, with an optional stdio MCP server included.
+    Built for noisy training logs, dirty CSV/NPZ datasets, and three-layer numerical verification, backed by <strong>honest paired A/B benchmarks</strong>.
   </p>
 
   <div class="hero-stats">
@@ -335,22 +335,19 @@
   </section>
 
   <section>
-    <h2><span class="idx">04</span> 30-Second Setup (Zero-Clone <code>uvx</code> MCP &amp; CLI)</h2>
+    <h2><span class="idx">04</span> 30-Second Setup (CLI + Agent Skill First, Optional MCP)</h2>
     <div class="grid-2">
-      <pre>// Zero-clone MCP config (Cursor / Codex / Antigravity)
-{
-  "mcpServers": {
-    "tokendiet": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/Andrea010725/tokendiet", "tokendiet", "mcp"],
-      "env": { "PYTHONUNBUFFERED": "1" }
-    }
-  }
-}
+      <pre># 1. Install or run via uvx (zero idle schema tax)
+uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet --version
 
-// Claude Code 1-liner:
-// claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
-//   uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet mcp</pre>
+# 2. Drop in skills/tokendiet/SKILL.md (Claude Code / Codex / Cursor / Antigravity)
+mkdir -p .claude/skills/tokendiet
+curl -fsSL https://raw.githubusercontent.com/Andrea010725/tokendiet/main/skills/tokendiet/SKILL.md \
+  -o .claude/skills/tokendiet/SKILL.md
+
+# Optional MCP fallback (for non-shell clients):
+# claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
+#   uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet mcp</pre>
       <pre># CLI &amp; stdin piping (pure stdlib; optional numpy)
 cat examples/sample_train.log | tokendiet inspect -
 tokendiet inspect tokendiet/ --glob "*.py"
@@ -364,7 +361,7 @@ tokendiet gate examples/masked_attention.gate.py</pre>
 
   <footer>
     <span>Token-Diet v0.3.0 · MIT License · Python 3.9+ Stdlib</span>
-    <span>4 MCP Tools · Selective Context Distillation · 3-Layer Numerical Gates</span>
+    <span>CLI + SKILL.md First · Selective Distillation · 3-Layer Numerical Gates · Optional MCP</span>
   </footer>
 </div>
 

@@ -308,6 +308,15 @@ class TestCLIAndMCP(unittest.TestCase):
         self.assertEqual(p_init.returncode, 0, msg=p_init.stderr)
         self.assertIn("@definition_anchor", p_init.stdout)
 
+    def test_agent_skill_manifest_is_valid(self) -> None:
+        skill_path = REPO_ROOT / "skills" / "tokendiet" / "SKILL.md"
+        self.assertTrue(skill_path.exists())
+        text = skill_path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("---\n"))
+        self.assertIn("name: tokendiet", text)
+        self.assertIn("description:", text)
+        self.assertIn("When NOT to Use", text)
+
     def test_mcp_stdio_roundtrip(self) -> None:
         reqs = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},

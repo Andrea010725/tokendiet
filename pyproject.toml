@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tokendiet"
 version = "0.3.0"
-description = "Zero-dependency MCP & CLI context distillation and 3-layer numerical verification for AI coding agents on Python and ML codebases."
+description = "Zero-dependency CLI, Agent Skill, and optional MCP server for selective context distillation and 3-layer numerical verification in Python/ML repos."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = []
-keywords = ["mcp", "coding-agent", "llm", "python", "ml", "context-compression", "numerical-verification"]
+keywords = ["coding-agent", "agent-skill", "cli", "mcp", "llm", "python", "ml", "context-compression", "numerical-verification"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
