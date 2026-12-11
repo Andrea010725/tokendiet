@@ -51,7 +51,7 @@ uvx --from git+https://github.com/Andrea010725/tokendiet@v0.3.0 tokendiet --vers
 # Persistent install onto PATH (recommended, required if you enable the PostToolUse hook below)
 uv tool install "git+https://github.com/Andrea010725/tokendiet@v0.3.0"
 # Or with pip (include [numeric] for .npz profiling & built-in numpy gate primitives):
-pip install "git+https://github.com/Andrea010725/tokendiet@v0.3.0#egg=tokendiet[numeric]"
+pip install "tokendiet[numeric] @ git+https://github.com/Andrea010725/tokendiet@v0.3.0"
 ```
 
 ### 3. Optional: Zero-Token Automatic Numerical Gate Hook (`PostToolUse`)

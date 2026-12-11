@@ -1,0 +1,8 @@
+include LICENSE README.md CHANGELOG.md
+recursive-include examples *
+recursive-include skills *
+recursive-include hooks *
+recursive-include .claude-plugin *
+recursive-include docs *
+recursive-include tests *
+global-exclude __pycache__ *.py[cod] .DS_Store

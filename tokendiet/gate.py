@@ -678,10 +678,11 @@ def scaffold_gate(target_file: Path, output_file: Optional[Path] = None) -> str:
         run_hint = str(output_file)
         if out_p.parent != fp.parent:
             try:
+                common = Path(os.path.commonpath([str(fp.parent), str(out_p.parent)]))
                 rel_dir = os.path.relpath(fp.parent, out_p.parent)
                 rel_parts = Path(rel_dir).parts
-                # Use portable relative path if within 3 parent hops; otherwise absolute path
-                if rel_parts.count("..") <= 3:
+                # Use portable relative path only when sharing a non-root ancestor within 2 parent hops
+                if common.parent != common and rel_parts.count("..") <= 2:
                     path_expr = f"(Path(__file__).resolve().parent / {rel_dir!r}).resolve()"
                 else:
                     path_expr = f"Path({str(fp.parent)!r})"

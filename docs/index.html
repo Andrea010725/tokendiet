@@ -343,7 +343,7 @@ npx skills add Andrea010725/tokendiet
 # 2. Install CLI onto PATH (pinned to v0.3.0; required for PostToolUse hook)
 uv tool install "git+https://github.com/Andrea010725/tokendiet@v0.3.0"
 # Or with pip + numpy numeric extras:
-# pip install "git+https://github.com/Andrea010725/tokendiet@v0.3.0#egg=tokendiet[numeric]"
+# pip install "tokendiet[numeric] @ git+https://github.com/Andrea010725/tokendiet@v0.3.0"
 
 # 3. Optional PostToolUse hook (auto-runs sibling *.gate.py on edit)
 # See hooks/hooks.json &amp; .claude-plugin/plugin.json</pre>
@@ -392,49 +392,49 @@ LOG sample_train.log: 412 lines -> 10 distinct templates (unsupervised clusterin
   },
   repo: {
     title: "Multi-File Python L1 Contract Skeleton (use selectively when exploring unfamiliar packages)",
-    badge: "-88.0% static size",
+    badge: "-87.6% static size",
     badgeClass: "blue",
     rawLabel: "Reading all 6 files in tokendiet/",
-    rawTok: "18,378 est. tok",
+    rawTok: "21,494 est. tok",
     tdLabel: "tokendiet inspect tokendiet/ --glob '*.py'",
-    tdTok: "2,214 est. tok",
-    tdPct: 12.0,
+    tdTok: "2,660 est. tok",
+    tdPct: 12.4,
     note: "Preserves signatures, docstrings, [STUB] tags, and 1-hop local imports while skipping binary model weights (.pt, .safetensors, .ckpt). Note: for targeted symbol lookups in repos where you already know what to grep, native search uses fewer uncached tokens.",
     output: `$ tokendiet inspect tokendiet/ --glob "*.py"
-[inspect: 18,378 -> 2,214 est. tokens (-88.0%)]
+[inspect: 21,494 -> 2,660 est. tokens (-87.6%)]
 === DISTILLED WORKSPACE (tokendiet, 6/6 files, glob='*.py') ===
 
 [cli.py]
-PY cli.py (150 lines) [L1 skeleton; use \`zoom\` for bodies]
+PY cli.py (240 lines) [L1 skeleton; use \`zoom\` for bodies]
   local_deps: __init__.py, distill.py, gate.py, mcp_server.py
-  - def _cmd_inspect(args: argparse.Namespace) -> int (L17-28)
-  - def _cmd_zoom(args: argparse.Namespace) -> int (L31-53)
-  - def _cmd_run_cmd(args: argparse.Namespace) -> int (L56-70)
-  - def _cmd_gate(args: argparse.Namespace) -> int (L73-85)`
+  - def _cmd_inspect(args: argparse.Namespace) -> int (L17-37)
+  - def _cmd_zoom(args: argparse.Namespace) -> int (L40-62)
+  - def _cmd_run_cmd(args: argparse.Namespace) -> int (L65-79)
+  - def _cmd_gate(args: argparse.Namespace) -> int (L82-94)`
   },
   zoom: {
     title: "On-Demand Single-Function Zoom (+ Optional 1-Hop Deps)",
-    badge: "-92.4% static size",
+    badge: "-93.6% static size",
     badgeClass: "",
-    rawLabel: "Reading full tokendiet/gate.py (632 lines)",
-    rawTok: "5,884 est. tok",
+    rawLabel: "Reading full tokendiet/gate.py (726 lines)",
+    rawTok: "6,944 est. tok",
     tdLabel: "tokendiet zoom tokendiet/gate.py:check_gradcheck",
     tdTok: "445 est. tok",
-    tdPct: 7.6,
-    note: "Expands only the target function or line range. Pass --with-deps (or with_deps=true in MCP) to append L1 signatures of 1-hop local imports in the same tool call.",
+    tdPct: 6.4,
+    note: "Expands only the target function or line range (including decorators). Pass --with-deps (or with_deps=true in MCP) to append L1 signatures of 1-hop local imports in the same tool call.",
     output: `$ tokendiet zoom tokendiet/gate.py:check_gradcheck
-[zoom: 5,884 -> 445 est. tokens (-92.4%)]
-=== ZOOM gate.py:check_gradcheck (L211-256 of 632) ===
- 213| def check_gradcheck(
- 214|     fn: Callable[..., Any],
- 215|     x: Any,
- 216|     *args: Any,
- 217|     eps: float = 1e-6,
- 218|     atol: float = 1e-6,
- 219|     rtol: float = 1e-5,
- 220|     **kwargs: Any,
- 221| ) -> float:
- 222|     """Central finite-difference gradient check for fn(x, *args, **kwargs) -> (scalar_loss, grad_x)."""`
+[zoom: 6,944 -> 445 est. tokens (-93.6%)]
+=== ZOOM gate.py:check_gradcheck (L213-258 of 726) ===
+ 215| def check_gradcheck(
+ 216|     fn: Callable[..., Any],
+ 217|     x: Any,
+ 218|     *args: Any,
+ 219|     eps: float = 1e-6,
+ 220|     atol: float = 1e-6,
+ 221|     rtol: float = 1e-5,
+ 222|     **kwargs: Any,
+ 223| ) -> float:
+ 224|     """Central finite-difference gradient check for fn(x, *args, **kwargs) -> (scalar_loss, grad_x)."""`
   },
   crash: {
     title: "Distilled Test Execution with +-6 Line Crash Pinning",
