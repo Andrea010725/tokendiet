@@ -308,7 +308,7 @@ class TestCLIAndMCP(unittest.TestCase):
         self.assertEqual(p_init.returncode, 0, msg=p_init.stderr)
         self.assertIn("@definition_anchor", p_init.stdout)
 
-    def test_agent_skill_manifest_is_valid(self) -> None:
+    def test_agent_skill_and_plugin_manifests_are_valid(self) -> None:
         skill_path = REPO_ROOT / "skills" / "tokendiet" / "SKILL.md"
         self.assertTrue(skill_path.exists())
         text = skill_path.read_text(encoding="utf-8")
@@ -316,6 +316,66 @@ class TestCLIAndMCP(unittest.TestCase):
         self.assertIn("name: tokendiet", text)
         self.assertIn("description:", text)
         self.assertIn("When NOT to Use", text)
+
+        plugin_json = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(plugin_json["name"], "tokendiet")
+        self.assertEqual(plugin_json["version"], __version__)
+        hooks_json = json.loads((REPO_ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+        self.assertIn("PostToolUse", hooks_json["hooks"])
+
+    def test_hook_gate_silent_noop_accept_and_blocking_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            # 1. File without sibling .gate.py -> silent exit 0
+            plain_py = td / "plain.py"
+            plain_py.write_text("x = 1\n", encoding="utf-8")
+            p_noop = subprocess.run(
+                [sys.executable, "-m", "tokendiet", "hook-gate"],
+                cwd=str(REPO_ROOT),
+                input=json.dumps({"tool_name": "Edit", "tool_input": {"file_path": str(plain_py)}}),
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(p_noop.returncode, 0)
+            self.assertEqual(p_noop.stdout.strip(), "")
+            self.assertEqual(p_noop.stderr.strip(), "")
+
+            # 2. File with sibling .gate.py passing -> exit 0
+            mod_py = td / "calc.py"
+            mod_py.write_text("def double(x):\n    return x * 2\n", encoding="utf-8")
+            gate_py = td / "calc.gate.py"
+            gate_py.write_text(
+                "from calc import double\n"
+                "from tokendiet.gate import contract, self_consistency, definition_anchor\n"
+                "@contract\ndef c1(): assert isinstance(double(2), int)\n"
+                "@self_consistency\ndef c2(): assert double(2 + 3) == double(2) + double(3)\n"
+                "@definition_anchor\ndef c3(): assert double(5) == 10\n",
+                encoding="utf-8",
+            )
+            p_pass = subprocess.run(
+                [sys.executable, "-m", "tokendiet", "hook-gate"],
+                cwd=str(REPO_ROOT),
+                input=json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(mod_py)}}),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual(p_pass.returncode, 0, msg=p_pass.stderr)
+            self.assertIn("ACCEPT", p_pass.stdout)
+
+            # 3. Broken edit -> exit 2 (blocking agent hook feedback on stderr)
+            mod_py.write_text("def double(x):\n    return x * 3\n", encoding="utf-8")
+            p_fail = subprocess.run(
+                [sys.executable, "-m", "tokendiet", "hook-gate"],
+                cwd=str(REPO_ROOT),
+                input=json.dumps({"tool_name": "Edit", "tool_input": {"file_path": str(mod_py)}}),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual(p_fail.returncode, 2)
+            self.assertIn("Decision: FAIL", p_fail.stderr)
 
     def test_mcp_stdio_roundtrip(self) -> None:
         reqs = [

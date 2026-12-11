@@ -1,0 +1,17 @@
+{
+  "name": "tokendiet",
+  "version": "0.3.0",
+  "description": "Selective zero-dependency CLI context distillation and automatic three-layer numerical verification hooks for Python & ML coding agents.",
+  "license": "MIT",
+  "repository": "https://github.com/Andrea010725/tokendiet",
+  "keywords": [
+    "python",
+    "ml",
+    "agent-skills",
+    "numerical-verification",
+    "context-distillation",
+    "hooks"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}

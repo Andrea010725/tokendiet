@@ -633,6 +633,24 @@ def run_gate(
     )
 
 
+def find_sibling_gate(edited_file: Path) -> Optional[Path]:
+    """Locate a matching `.gate.py` file for an edited Python file, or return None."""
+    fp = Path(edited_file)
+    if fp.suffix.lower() != ".py":
+        return None
+    if fp.name.endswith(".gate.py"):
+        return fp.resolve() if fp.exists() else None
+    candidates = [
+        fp.parent / f"{fp.stem}.gate.py",
+        fp.parent / "tests" / f"{fp.stem}.gate.py",
+        fp.parent.parent / "tests" / f"{fp.stem}.gate.py",
+    ]
+    for cand in candidates:
+        if cand.exists() and cand.is_file():
+            return cand.resolve()
+    return None
+
+
 def scaffold_gate(target_file: Path) -> str:
     """Generate a starter three-layer `.gate.py` template from a Python module's public functions."""
     fp = Path(target_file).resolve()

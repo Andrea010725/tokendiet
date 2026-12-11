@@ -32,6 +32,7 @@ from tokendiet.gate import (
     check_permutation_invariance,
     contract,
     definition_anchor,
+    find_sibling_gate,
     run_gate,
     scaffold_gate,
     self_consistency,
@@ -69,6 +70,7 @@ __all__ = [
     "check_permutation_invariance",
     "check_idempotent",
     "check_conservation",
+    "find_sibling_gate",
     "run_gate",
     "scaffold_gate",
 ]

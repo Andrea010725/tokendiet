@@ -5,9 +5,9 @@
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-34d399.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency CLI + Agent Skill (`SKILL.md`) for selective context distillation and three-layer numerical verification in Python and ML repositories.**
+**Zero-dependency CLI + Agent Skill (`skills.sh`) + Auto-Gate Hook for selective context distillation and three-layer numerical verification in Python and ML repositories.**
 
-*Pure Python 3.9+ standard library (`numpy` optional for `.npz` profiling & numeric checks). Zero LLM calls inside the tool. Optional MCP server included for non-shell clients.*
+*Pure Python 3.9+ standard library (`numpy` optional for `.npz` profiling & numeric checks). Zero LLM calls. Zero network calls. Zero telemetry. Optional MCP server included.*
 
 ```text
 # 1. Collapse 412 lines of repetitive training logs into 716 est. tokens (-91.7%, zero keywords)
@@ -32,9 +32,17 @@ Decision: ACCEPT
 
 ---
 
-## 30-Second Setup (CLI + Agent Skill)
+## 30-Second Setup (CLI + `skills.sh` + Auto-Gate Hook)
 
-### 1. Run via `uvx` (zero clone) or install locally
+### 1. Install the Agent Skill (one command via `skills.sh`)
+
+```bash
+npx skills add Andrea010725/tokendiet
+```
+
+Works out of the box with **Claude Code, Codex CLI, Cursor, Antigravity, and OpenCode** (reads [`skills/tokendiet/SKILL.md`](skills/tokendiet/SKILL.md), ~30-token idle footprint).
+
+### 2. Install or run the CLI (zero third-party dependencies)
 
 ```bash
 # Try immediately with uvx (no clone, no virtualenv)
@@ -44,25 +52,30 @@ uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet --version
 pip install "git+https://github.com/Andrea010725/tokendiet#egg=tokendiet[numeric]"
 ```
 
-### 2. Drop in the Agent Skill (`SKILL.md`)
+### 3. Optional: Zero-Token Automatic Numerical Gate Hook (`PostToolUse`)
 
-Copy [`skills/tokendiet/SKILL.md`](skills/tokendiet/SKILL.md) into your agent's skills directory (e.g. `.claude/skills/tokendiet/SKILL.md`, `.agents/skills/tokendiet/SKILL.md`, or `.cursor/skills/tokendiet/SKILL.md`):
+Instead of relying on an agent to *remember* to verify math edits, wire `tokendiet hook-gate` into `PostToolUse` (also bundled in [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and [`hooks/hooks.json`](hooks/hooks.json)):
 
-```bash
-mkdir -p .claude/skills/tokendiet
-curl -fsSL https://raw.githubusercontent.com/Andrea010725/tokendiet/main/skills/tokendiet/SKILL.md \
-  -o .claude/skills/tokendiet/SKILL.md
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [{ "type": "command", "command": "tokendiet hook-gate" }]
+      }
+    ]
+  }
+}
 ```
 
-The skill teaches your coding agent **when to use `tokendiet`** (noisy training/CI logs, dirty CSV/JSONL tables, `.npz` arrays, and `.gate.py` numerical checks) and **when to skip it** (use native `rg`/`grep` for known symbol searches across multi-file repos).
+- **Silent no-op (`0 ms`, exit `0`)** whenever the edited file has no sibling `*.gate.py` (never slows down regular edits).
+- **Automatic enforcement**: when a sibling `<module>.gate.py` (or `tests/<module>.gate.py`) exists, runs the three-layer gate automatically and returns exit `2` with `±6`-line crash context on `FAIL` or `INSUFFICIENT_EVIDENCE`.
 
-### 3. Optional: Zero-Token Pipe / Hook & MCP Server
+### 4. Security & Auditability
 
-```bash
-# Pipe noisy logs or test runs directly (zero idle context overhead)
-python3 train.py 2>&1 | tokendiet inspect -
-pytest -v 2>&1 | tokendiet inspect -
-```
+> **Zero network calls · Zero telemetry · Zero mandatory dependencies.**
+> The entire runtime lives in pure Python 3.9+ stdlib ([`tokendiet/`](tokendiet/)). Every command, hook, and [`SKILL.md`](skills/tokendiet/SKILL.md) instruction can be audited in full in ~5 minutes before installing.
 
 <details>
 <summary>Optional: MCP Server Setup (for non-shell / desktop clients)</summary>
@@ -182,10 +195,14 @@ tokendiet/
   __main__.py      # `python3 -m tokendiet` entry point
   distill.py       # Log clustering, stdin stream, CSV/JSON/NPZ profiling, .gitignore-aware L1/L2 zoom, crash pinning
   gate.py          # Three-layer decorators, numerical checks, isolated runner, EvidenceReceipt, init-gate scaffold
-  cli.py           # Primary CLI: inspect | zoom | run-cmd | gate | init-gate | mcp
+  cli.py           # Primary CLI: inspect | zoom | run-cmd | gate | init-gate | hook-gate | mcp
   mcp_server.py    # Optional pure-stdlib JSON-RPC 2.0 stdio MCP server
+.claude-plugin/
+  plugin.json      # Plugin manifest bundling skills + automatic PostToolUse gate hook
+hooks/
+  hooks.json       # PostToolUse hook running `tokendiet hook-gate` on edited Python modules
 skills/
-  tokendiet/SKILL.md   # Agent Skill (Claude Code / Codex / Cursor / Antigravity)
+  tokendiet/SKILL.md   # Agent Skill (`npx skills add Andrea010725/tokendiet`)
 examples/
   focal_loss.py & focal_loss.gate.py
   masked_attention.py & masked_attention.gate.py

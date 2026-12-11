@@ -175,10 +175,10 @@
 </head>
 <body>
 <div class="wrap">
-  <span class="pill">Token-Diet v0.3.0 · Pure Python Stdlib · CLI + Agent Skill (Optional MCP)</span>
+  <span class="pill">Token-Diet v0.3.0 · Pure Stdlib · CLI + skills.sh + Auto-Gate Hook (Optional MCP)</span>
   <h1>Selective Context Distillation &amp; Numerical Verification for Python / ML Agents.</h1>
   <p class="lead">
-    A zero-dependency <strong>CLI &amp; Agent Skill (<code>SKILL.md</code>)</strong> for <strong>Claude Code, Codex, Cursor, and Antigravity</strong> &mdash; zero idle MCP schema tax, with an optional stdio MCP server included.
+    A zero-dependency <strong>CLI, Agent Skill (<code>npx skills add</code>), and <code>PostToolUse</code> Gate Hook</strong> for <strong>Claude Code, Codex, Cursor, and Antigravity</strong> &mdash; zero idle MCP schema tax, zero network calls, zero telemetry.
     Built for noisy training logs, dirty CSV/NPZ datasets, and three-layer numerical verification, backed by <strong>honest paired A/B benchmarks</strong>.
   </p>
 
@@ -335,19 +335,17 @@
   </section>
 
   <section>
-    <h2><span class="idx">04</span> 30-Second Setup (CLI + Agent Skill First, Optional MCP)</h2>
+    <h2><span class="idx">04</span> 30-Second Setup (<code>skills.sh</code> + CLI + Auto-Gate Hook)</h2>
     <div class="grid-2">
-      <pre># 1. Install or run via uvx (zero idle schema tax)
+      <pre># 1. Install Agent Skill (Claude Code / Codex / Cursor / OpenCode)
+npx skills add Andrea010725/tokendiet
+
+# 2. Run or install CLI (zero network calls, zero telemetry)
 uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet --version
 
-# 2. Drop in skills/tokendiet/SKILL.md (Claude Code / Codex / Cursor / Antigravity)
-mkdir -p .claude/skills/tokendiet
-curl -fsSL https://raw.githubusercontent.com/Andrea010725/tokendiet/main/skills/tokendiet/SKILL.md \
-  -o .claude/skills/tokendiet/SKILL.md
-
-# Optional MCP fallback (for non-shell clients):
-# claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
-#   uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet mcp</pre>
+# 3. Optional PostToolUse hook (auto-runs sibling *.gate.py on edit;
+#    silent 0ms no-op when no .gate.py exists)
+# See hooks/hooks.json &amp; .claude-plugin/plugin.json</pre>
       <pre># CLI &amp; stdin piping (pure stdlib; optional numpy)
 cat examples/sample_train.log | tokendiet inspect -
 tokendiet inspect tokendiet/ --glob "*.py"
@@ -355,13 +353,13 @@ tokendiet zoom tokendiet/gate.py:check_gradcheck --with-deps
 tokendiet run-cmd -- python3 -m unittest discover -s tests -q
 tokendiet init-gate examples/focal_loss.py
 tokendiet gate examples/focal_loss.gate.py
-tokendiet gate examples/masked_attention.gate.py</pre>
+tokendiet hook-gate examples/focal_loss.py</pre>
     </div>
   </section>
 
   <footer>
-    <span>Token-Diet v0.3.0 · MIT License · Python 3.9+ Stdlib</span>
-    <span>CLI + SKILL.md First · Selective Distillation · 3-Layer Numerical Gates · Optional MCP</span>
+    <span>Token-Diet v0.3.0 · MIT License · Python 3.9+ Stdlib · Zero Network / Zero Telemetry</span>
+    <span>CLI + skills.sh + PostToolUse Hook · 3-Layer Numerical Gates · Optional MCP</span>
   </footer>
 </div>
 

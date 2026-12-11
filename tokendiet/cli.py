@@ -1,4 +1,4 @@
-"""Command-line interface: `tokendiet inspect | zoom | run-cmd | gate | init-gate | mcp`."""
+"""Command-line interface: `tokendiet inspect | zoom | run-cmd | gate | init-gate | hook-gate | mcp`."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import List, Optional
 
 from tokendiet import __version__
 from tokendiet.distill import distill_stream, distill_workspace, run_and_distill, zoom_target
-from tokendiet.gate import GateDecision, run_gate, scaffold_gate
+from tokendiet.gate import GateDecision, find_sibling_gate, run_gate, scaffold_gate
 from tokendiet.mcp_server import serve_stdio
 
 
@@ -116,6 +116,46 @@ def _cmd_init_gate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _extract_hook_file_path(raw_stdin: str) -> Optional[Path]:
+    """Extract edited file path from an agent PostToolUse hook JSON payload."""
+    text = raw_stdin.strip()
+    if not text:
+        return None
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    tool_in = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
+    for key in ("file_path", "path", "TargetFile", "Path"):
+        val = tool_in.get(key) or payload.get(key)
+        if isinstance(val, str) and val.strip():
+            return Path(val.strip())
+    return None
+
+
+def _cmd_hook_gate(args: argparse.Namespace) -> int:
+    """Zero-token PostToolUse hook: auto-run sibling `.gate.py` if present, silent no-op otherwise."""
+    edited: Optional[Path] = Path(args.path) if args.path else None
+    if edited is None and not sys.stdin.isatty():
+        edited = _extract_hook_file_path(sys.stdin.read())
+    if edited is None:
+        return 0
+
+    gate_path = find_sibling_gate(edited)
+    if gate_path is None:
+        return 0
+
+    receipt = run_gate(gate_path, timeout=args.timeout)
+    if receipt.decision == GateDecision.ACCEPT:
+        print(f"[tokendiet hook-gate] ACCEPT ({gate_path.name}, {receipt.duration_ms:.0f} ms)")
+        return 0
+    # Exit code 2 signals blocking feedback to agent hook runners (Claude Code / Codex / Antigravity)
+    print(receipt.render(), file=sys.stderr)
+    return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="tokendiet",
@@ -174,6 +214,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("-o", "--output", default="", help="Write scaffold to this file instead of stdout.")
     p_init.add_argument("--force", action="store_true", help="Overwrite existing output file.")
     p_init.set_defaults(func=_cmd_init_gate)
+
+    p_hook = sub.add_parser(
+        "hook-gate",
+        help="Agent PostToolUse hook: auto-run matching `.gate.py` if present (silent no-op otherwise; exit 2 on FAIL).",
+    )
+    p_hook.add_argument("path", nargs="?", default="", help="Optional edited file path (reads hook JSON from stdin if omitted).")
+    p_hook.add_argument("--timeout", type=int, default=25, help="Gate timeout in seconds (default 25).")
+    p_hook.set_defaults(func=_cmd_hook_gate)
 
     p_mcp = sub.add_parser("mcp", help="Start the pure-stdlib stdio MCP server.")
     p_mcp.set_defaults(func=lambda _args: serve_stdio())
