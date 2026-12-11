@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Token-Diet — Selective Context Distillation &amp; 3-Layer Numerical Verification for Python / ML</title>
+<style>
+  :root {
+    --bg: #0a0d12;
+    --surface: #111622;
+    --surface-2: #171e2e;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(56, 189, 248, 0.36);
+    --text: #eef2f7;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1100px 560px at 12% -10%, rgba(56, 189, 248, 0.13), transparent 60%),
+                radial-gradient(900px 480px at 88% 0%, rgba(52, 211, 153, 0.08), transparent 55%),
+                var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 52px 24px 96px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--border-hi);
+    background: rgba(56, 189, 248, 0.08);
+    color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(32px, 5vw, 50px); font-weight: 760; letter-spacing: -0.03em;
+    line-height: 1.1; margin: 18px 0 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .lead { font-size: 17px; color: var(--muted); max-width: 800px; }
+  .lead strong { color: var(--text); font-weight: 600; }
+
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px; margin: 34px 0 54px;
+  }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; transition: border-color 0.2s;
+  }
+  .stat:hover { border-color: var(--border-hi); }
+  .stat-val { font-size: 27px; font-weight: 720; font-family: var(--mono); color: var(--green); }
+  .stat-val.blue { color: var(--accent); }
+  .stat-val.amber { color: var(--amber); }
+  .stat-label { font-size: 13px; color: var(--muted); margin-top: 5px; }
+
+  section { margin-top: 56px; }
+  h2 {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .idx {
+    font-family: var(--mono); font-size: 12.5px; color: var(--accent);
+    background: rgba(56, 189, 248, 0.12); padding: 2px 8px; border-radius: 6px;
+  }
+  .sub { color: var(--muted); font-size: 14.5px; margin-bottom: 22px; max-width: 820px; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .tab {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    padding: 9px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.18s; font-family: var(--sans);
+  }
+  .tab:hover { border-color: var(--border-hi); color: var(--text); }
+  .tab.active { background: var(--surface-2); border-color: var(--accent); color: var(--text); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px;
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .panel-title { font-size: 16px; font-weight: 650; }
+  .badge {
+    font-family: var(--mono); font-size: 11.5px; padding: 3px 9px; border-radius: 6px;
+    background: rgba(52, 211, 153, 0.14); color: var(--green); font-weight: 650;
+  }
+  .badge.blue { background: rgba(56, 189, 248, 0.14); color: var(--accent); }
+  .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); }
+  .badge.rose { background: rgba(251, 113, 133, 0.14); color: var(--rose); }
+
+  .bars { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; }
+  .bar-row { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+  .bar-meta { display: flex; justify-content: space-between; color: var(--muted); font-family: var(--mono); }
+  .bar-track { height: 9px; background: rgba(255, 255, 255, 0.06); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; }
+  .bar-fill.raw { background: #64748b; }
+  .bar-fill.td { background: linear-gradient(90deg, var(--accent), var(--green)); }
+
+  pre {
+    background: #07090e; border: 1px solid var(--border); border-radius: 10px;
+    padding: 15px; overflow-x: auto; font-family: var(--mono); font-size: 12px;
+    color: #dbeafe; line-height: 1.55;
+  }
+  code {
+    font-family: var(--mono); font-size: 12.5px; color: var(--accent);
+    background: rgba(56, 189, 248, 0.09); padding: 1px 5px; border-radius: 5px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .gate-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .gate-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 15px 16px; cursor: pointer; transition: all 0.18s;
+  }
+  .gate-card:hover, .gate-card.active {
+    border-color: var(--accent); background: var(--surface-2); transform: translateY(-2px);
+  }
+  .gate-card h3 { font-size: 14.5px; margin-bottom: 5px; }
+  .gate-card p { font-size: 12.5px; color: var(--muted); }
+
+  .receipt-layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  @media (max-width: 640px) { .receipt-layers { grid-template-columns: 1fr; } }
+  .layer-box {
+    background: #080b11; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .layer-name { font-family: var(--mono); font-size: 11.5px; color: var(--muted); text-transform: uppercase; }
+  .layer-status { font-family: var(--mono); font-size: 15px; font-weight: 700; margin-top: 4px; }
+  .st-pass { color: var(--green); }
+  .st-fail { color: var(--rose); }
+  .st-miss { color: var(--amber); }
+
+  table {
+    width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px;
+  }
+  th, td {
+    text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border);
+  }
+  th {
+    color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  td.mono { font-family: var(--mono); font-size: 12.5px; }
+  .win { color: var(--green); font-weight: 650; }
+  .loss { color: var(--rose); font-weight: 650; }
+  .neutral { color: var(--amber); font-weight: 650; }
+
+  .callout {
+    margin-top: 18px; padding: 15px 18px; border-radius: 12px;
+    background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.22);
+    font-size: 13.5px; color: #cbd5e1;
+  }
+  .callout strong { color: var(--accent); }
+  .callout.warn {
+    background: rgba(251, 191, 36, 0.05); border-color: rgba(251, 191, 36, 0.28);
+  }
+  .callout.warn strong { color: var(--amber); }
+
+  footer {
+    margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="pill">Token-Diet v0.3.0 · Pure Python Stdlib · MCP + CLI · Paired A/B Evaluated</span>
+  <h1>Selective Context Distillation &amp; Numerical Verification for Python / ML Agents.</h1>
+  <p class="lead">
+    A zero-dependency MCP and CLI layer for <strong>Claude Code, Codex, Cursor, and Antigravity</strong>.
+    Built for noisy training logs, dirty CSV/NPZ datasets, and three-layer numerical verification &mdash; accompanied by <strong>honest paired A/B benchmarks</strong> showing exactly where it helps and where native <code>grep</code> still wins.
+  </p>
+
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-val">-14.9%</div>
+      <div class="stat-label">Paired A/B ref cost on a 6,200-row dirty CSV (<code>-33.2%</code> latency, 3 vs 4 calls)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val blue">10 / 10</div>
+      <div class="stat-label">Buggy numerical implementations caught by 3-layer checks vs <code>5/10</code> for basic tests</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val amber">+15.6%</div>
+      <div class="stat-label">Honest A/B cost when forcing L1 skeletons across multi-file repos (native <code>grep</code> wins!)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val blue">0 Deps</div>
+      <div class="stat-label">Pure Python 3.9+ stdlib MCP server &amp; CLI (optional <code>numpy</code> for <code>.npz</code> &amp; numeric checks)</div>
+    </div>
+  </div>
+
+  <section>
+    <h2><span class="idx">01</span> Paired A/B Benchmark (What Actually Worked vs. What Didn't)</h2>
+    <p class="sub">
+      Controlled fresh-session A/B runs on a frontier coding agent with exact deduplicated provider token and prompt-cache usage.
+      Static compression ratios (<code>-88%</code> to <code>-92%</code>) only measure raw file size; real agent workflows compete against native <code>rg</code>/<code>head</code> and server-side prompt caching.
+    </p>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Experiment 1: Strict-Adoption Paired A/B (6 Context-Heavy Python/ML Tasks)</div>
+        <span class="badge amber">6/6 Pass Both Arms · Selective Use Recommended</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Calls (Raw / TD)</th>
+              <th>Uncached Input (Raw / TD)</th>
+              <th>Ref Cost USD (Raw / TD)</th>
+              <th>Wall-Clock (Raw / TD)</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>D1</strong> · 6,200-row dirty CSV</td>
+              <td class="mono">4 / 3</td>
+              <td class="mono">2,154 / <span class="win">1,785 (-17.1%)</span></td>
+              <td class="mono">$0.0781 / <span class="win">$0.0665 (-14.9%)</span></td>
+              <td class="mono">111.8s / <span class="win">74.7s (-33.2%)</span></td>
+              <td class="win">TD wins</td>
+            </tr>
+            <tr>
+              <td><strong>L1</strong> · 3,032-line train log</td>
+              <td class="mono">4 / 3</td>
+              <td class="mono">2,506 / 2,835 (+13.1%)</td>
+              <td class="mono">$0.0845 / <span class="win">$0.0776 (-8.2%)</span></td>
+              <td class="mono">80.2s / 93.7s (+16.8%)</td>
+              <td class="win">TD wins cost</td>
+            </tr>
+            <tr>
+              <td><strong>D2</strong> · 6-key NPZ (NaN/Inf)</td>
+              <td class="mono">3 / 3</td>
+              <td class="mono">1,570 / 1,887 (+20.2%)</td>
+              <td class="mono">$0.0585 / $0.0643 (+9.9%)</td>
+              <td class="mono">136.9s / 136.6s (-0.2%)</td>
+              <td class="neutral">Near tie</td>
+            </tr>
+            <tr>
+              <td><strong>L2</strong> · 2,470-line pytest log</td>
+              <td class="mono">3 / 3</td>
+              <td class="mono">2,364 / <span class="loss">3,828 (+61.9%)</span></td>
+              <td class="mono">$0.0680 / <span class="loss">$0.0828 (+21.9%)</span></td>
+              <td class="mono">124.7s / <span class="win">101.2s (-18.9%)</span></td>
+              <td class="neutral">Faster, higher input</td>
+            </tr>
+            <tr>
+              <td><strong>M1</strong> · 16-file Python repo</td>
+              <td class="mono">4 / 4</td>
+              <td class="mono">3,549 / <span class="loss">8,092 (+128.0%)</span></td>
+              <td class="mono">$0.0967 / <span class="loss">$0.1391 (+43.8%)</span></td>
+              <td class="mono">137.6s / 141.1s (+2.6%)</td>
+              <td class="loss">Native grep wins</td>
+            </tr>
+            <tr>
+              <td><strong>M2</strong> · 19-file Python repo</td>
+              <td class="mono">4 / 4</td>
+              <td class="mono">2,328 / <span class="loss">5,119 (+119.9%)</span></td>
+              <td class="mono">$0.0764 / <span class="loss">$0.1040 (+36.2%)</span></td>
+              <td class="mono">142.6s / 142.3s (-0.2%)</td>
+              <td class="loss">Native grep wins</td>
+            </tr>
+            <tr style="background:rgba(255,255,255,0.025); font-weight:650;">
+              <td>Total (Strict 6&times;2)</td>
+              <td class="mono">22 / 20</td>
+              <td class="mono">14,471 / <span class="loss">23,546 (+62.7%)</span></td>
+              <td class="mono">$0.4622 / <span class="loss">$0.5343 (+15.6%)</span></td>
+              <td class="mono">733.8s / <span class="win">689.6s (-6.0%)</span></td>
+              <td class="neutral">Use selectively</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <strong>Cold-Cache Confounding Lesson:</strong> An initial run appeared to show <code>-61.6%</code> uncached token reduction solely because the first Raw call hit a cold server-side prompt cache (<code>cached=0</code> vs <code>25,344</code>). A warm-cache repeat on <code>L1</code> measured <code>2,345</code> vs <code>2,345</code> (<code>0.0%</code>). Likewise, on 40 paired clarification sessions, the frontier agent already achieved <code>10/10</code> blocker recall with <code>0/10</code> false interrupts natively &mdash; which is why we removed mandatory preflight prompts from v0.3.0.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="idx">02</span> Live Deterministic Output Explorer</h2>
+    <p class="sub">
+      Exact outputs captured from running <code>tokendiet</code> on this repository with zero LLM calls.
+    </p>
+    <div class="tabs" id="demoTabs">
+      <button class="tab active" data-demo="log">Training Log Clustering</button>
+      <button class="tab" data-demo="repo">Multi-File Python Skeleton</button>
+      <button class="tab" data-demo="zoom">Single-Function Zoom</button>
+      <button class="tab" data-demo="crash">Crash Pinning (run-cmd)</button>
+    </div>
+    <div class="panel" id="demoPanel"></div>
+  </section>
+
+  <section>
+    <h2><span class="idx">03</span> Catching False-Passing Numerical Tests (3-Layer Gate)</h2>
+    <p class="sub">
+      Across 5 scientific tasks (Focal Loss, Masked Attention, Welford Merge, Tie-Aware AP, RK4 ODE), three-layer checks caught <strong>10/10</strong> buggy implementations vs <strong>5/10</strong> for basic unit tests.
+      Click each candidate implementation of <code>multiclass_focal_loss_and_grad</code> to inspect the Evidence Receipt.
+    </p>
+
+    <div class="gate-cards" id="gateCards">
+      <div class="gate-card active" data-case="vacuous">
+        <h3>1. Vacuous Zero-Loss</h3>
+        <p>Returns <code>(0.0, zeros_like(logits))</code>. Passes shape checks and finite-diff <code>gradcheck</code>!</p>
+      </div>
+      <div class="gate-card" data-case="plain_ce">
+        <h3>2. Plain Cross-Entropy</h3>
+        <p>Ignores <code>gamma</code>. Passes shape, <code>gradcheck</code>, and the <code>gamma=0</code> limit.</p>
+      </div>
+      <div class="gate-card" data-case="untagged">
+        <h3>3. Untagged Test Script</h3>
+        <p>Exits 0 with no layer tags. Flagged as <code>INSUFFICIENT_EVIDENCE</code> (exit 2).</p>
+      </div>
+      <div class="gate-card" data-case="exact">
+        <h3>4. Stable Focal Loss</h3>
+        <p>Log-sum-exp shifted forward pass + safe fractional-<code>gamma</code> saturated gradient.</p>
+      </div>
+    </div>
+
+    <div class="panel" id="gatePanel"></div>
+  </section>
+
+  <section>
+    <h2><span class="idx">04</span> 30-Second Setup (MCP &amp; CLI)</h2>
+    <div class="grid-2">
+      <pre>// MCP config (Claude Code / Cursor / Codex / Antigravity)
+{
+  "mcpServers": {
+    "tokendiet": {
+      "command": "python3",
+      "args": ["-m", "tokendiet", "mcp"]
+    }
+  }
+}
+
+// Exposes 4 deterministic tools:
+// tokendiet_inspect  · tokendiet_zoom
+// tokendiet_run_cmd  · tokendiet_gate</pre>
+      <pre># Install (pure stdlib; optional numpy for .npz &amp; numeric checks)
+pip install -e ".[numeric]"
+
+# CLI usage
+tokendiet inspect examples/sample_train.log
+tokendiet inspect tokendiet/ --glob "*.py"
+tokendiet zoom tokendiet/gate.py:check_gradcheck --with-deps
+tokendiet run-cmd -- python3 -m unittest discover -s tests -q
+tokendiet gate examples/focal_loss.gate.py</pre>
+    </div>
+  </section>
+
+  <footer>
+    <span>Token-Diet v0.3.0 · MIT License · Python 3.9+ Stdlib</span>
+    <span>4 MCP Tools · Selective Context Distillation · 3-Layer Numerical Gates</span>
+  </footer>
+</div>
+
+<script>
+const DEMOS = {
+  log: {
+    title: "Unsupervised Training Log Clustering (zero hardcoded keywords)",
+    badge: "-91.7% static size",
+    badgeClass: "",
+    rawLabel: "Raw examples/sample_train.log (412 lines)",
+    rawTok: "8,592 est. tok",
+    tdLabel: "tokendiet inspect examples/sample_train.log",
+    tdTok: "716 est. tok",
+    tdPct: 8.3,
+    note: "Collapses 370 repetitive [STEP] lines into a single template range while surfacing the Run 1 -> Run 2 restart boundary and the epoch 12 val_loss=NaN / grad_norm=142.8 divergence.",
+    output: `$ tokendiet inspect examples/sample_train.log
+[inspect: 8,592 -> 716 est. tokens (-91.7%)]
+LOG sample_train.log: 412 lines -> 10 distinct templates (unsupervised clustering)
+  header_comments:
+    # Experiment: resnet_focal_ablation_v2
+    # Note: run restarted after lr_spike at epoch 12; ignore NaN or grad_norm > 50 checkpoints
+  dominant_patterns (collapsed):
+    [x370 | L4..L411]
+      first: 2026-12-01T10:01:01Z [STEP] run=1 epoch=1 step=01 train_loss=1.97400 lr=0.00030
+      last : 2026-12-01T11:25:10Z [STEP] run=2 epoch=25 step=10 train_loss=0.00094 lr=0.00010
+  anomaly_lines (2 matches, showing first/last):
+    L135: 2026-12-01T10:12:59Z [EVAL] run=1 epoch=12 train_loss=0.00125 val_loss=NaN grad_norm=142.800 ckpt=ckpt_r1_e12.pt
+    L136: 2026-12-01T10:13:00Z [WARNING] Divergence detected (val_loss=NaN, grad_norm=142.8); restarting with lr=1e-4`
+  },
+  repo: {
+    title: "Multi-File Python L1 Contract Skeleton (use selectively when exploring unfamiliar packages)",
+    badge: "-88.0% static size",
+    badgeClass: "blue",
+    rawLabel: "Reading all 6 files in tokendiet/",
+    rawTok: "18,378 est. tok",
+    tdLabel: "tokendiet inspect tokendiet/ --glob '*.py'",
+    tdTok: "2,214 est. tok",
+    tdPct: 12.0,
+    note: "Preserves signatures, docstrings, [STUB] tags, and 1-hop local imports while skipping binary model weights (.pt, .safetensors, .ckpt). Note: for targeted symbol lookups in repos where you already know what to grep, native search uses fewer uncached tokens.",
+    output: `$ tokendiet inspect tokendiet/ --glob "*.py"
+[inspect: 18,378 -> 2,214 est. tokens (-88.0%)]
+=== DISTILLED WORKSPACE (tokendiet, 6/6 files, glob='*.py') ===
+
+[cli.py]
+PY cli.py (150 lines) [L1 skeleton; use \`zoom\` for bodies]
+  local_deps: __init__.py, distill.py, gate.py, mcp_server.py
+  - def _cmd_inspect(args: argparse.Namespace) -> int (L17-28)
+  - def _cmd_zoom(args: argparse.Namespace) -> int (L31-53)
+  - def _cmd_run_cmd(args: argparse.Namespace) -> int (L56-70)
+  - def _cmd_gate(args: argparse.Namespace) -> int (L73-85)`
+  },
+  zoom: {
+    title: "On-Demand Single-Function Zoom (+ Optional 1-Hop Deps)",
+    badge: "-92.4% static size",
+    badgeClass: "",
+    rawLabel: "Reading full tokendiet/gate.py (632 lines)",
+    rawTok: "5,884 est. tok",
+    tdLabel: "tokendiet zoom tokendiet/gate.py:check_gradcheck",
+    tdTok: "445 est. tok",
+    tdPct: 7.6,
+    note: "Expands only the target function or line range. Pass --with-deps (or with_deps=true in MCP) to append L1 signatures of 1-hop local imports in the same tool call.",
+    output: `$ tokendiet zoom tokendiet/gate.py:check_gradcheck
+[zoom: 5,884 -> 445 est. tokens (-92.4%)]
+=== ZOOM gate.py:check_gradcheck (L211-256 of 632) ===
+ 213| def check_gradcheck(
+ 214|     fn: Callable[..., Any],
+ 215|     x: Any,
+ 216|     *args: Any,
+ 217|     eps: float = 1e-6,
+ 218|     atol: float = 1e-6,
+ 219|     rtol: float = 1e-5,
+ 220|     **kwargs: Any,
+ 221| ) -> float:
+ 222|     """Central finite-difference gradient check for fn(x, *args, **kwargs) -> (scalar_loss, grad_x)."""`
+  },
+  crash: {
+    title: "Distilled Test Execution with +-6 Line Crash Pinning",
+    badge: "Immediate root cause",
+    badgeClass: "amber",
+    rawLabel: "Verbose pytest / unittest tracebacks & stdout noise",
+    rawTok: "Truncated to root error lines",
+    tdLabel: "tokendiet run-cmd -- pytest -q",
+    tdTok: "Root error + exact +-6 source lines",
+    tdPct: 18.0,
+    note: "Skips site-packages, unittest, and pytest internal frames to pin the exact failing user line with +-6 lines of source context. Compact outputs pass through untouched.",
+    output: `$ tokendiet run-cmd -- python3 boom.py
+[run-cmd exit=1: 112 est. tokens (passthrough)]
+Traceback (most recent call last):
+  File "boom.py", line 5, in <module>
+    inner(0)
+  File "boom.py", line 3, in inner
+    return 1 / (y - 1)
+ZeroDivisionError: division by zero
+
+--- Crash Context (boom.py L1-5) ---
+      1| def inner(x):
+      2|     y = x + 1
+>>>   3|     return 1 / (y - 1)
+      4|
+      5| inner(0)`
+  }
+};
+
+function renderDemo(key) {
+  const d = DEMOS[key];
+  document.getElementById("demoPanel").innerHTML = `
+    <div class="panel-head">
+      <div class="panel-title">${d.title}</div>
+      <span class="badge ${d.badgeClass}">${d.badge}</span>
+    </div>
+    <p style="font-size:13.5px; color:var(--muted); margin-bottom:14px;">${d.note}</p>
+    <div class="bars">
+      <div class="bar-row">
+        <div class="bar-meta"><span>${d.rawLabel}</span><span>${d.rawTok}</span></div>
+        <div class="bar-track"><div class="bar-fill raw" style="width:100%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta"><span>${d.tdLabel}</span><span>${d.tdTok}</span></div>
+        <div class="bar-track"><div class="bar-fill td" style="width:${d.tdPct}%"></div></div>
+      </div>
+    </div>
+    <pre>${d.output.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+  `;
+}
+
+document.querySelectorAll("#demoTabs .tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#demoTabs .tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderDemo(btn.dataset.demo);
+  });
+});
+renderDemo("log");
+
+const GATE_CASES = {
+  vacuous: {
+    decision: "FAIL",
+    badgeClass: "rose",
+    layers: [
+      { name: "[1] Contract", status: "PASS (1)", cls: "st-pass", detail: "Finite scalar loss & (3, 4) grad on +-1e4 logits" },
+      { name: "[2] Self-Consistency", status: "PASS (1)", cls: "st-pass", detail: "d(0)/dz == 0 numerically (max_err=0.00e+00!)" },
+      { name: "[3] Definition Anchor", status: "FAIL (1/1)", cls: "st-fail", detail: "gamma=0_vs_CE mismatch vs independent reference" }
+    ],
+    reason: "Why gradcheck alone is not enough: the derivative of constant 0.0 is 0.0, so a vacuous implementation passes both Layer 1 and Layer 2. Only Layer 3 catches it.",
+    receipt: `=== EVIDENCE RECEIPT (focal_loss.gate.py) ===
+  [1] Contract         PASS (1)
+  [2] Self-Consistent  PASS (1)   (max_err=0.00e+00)
+  [3] Def-Anchor       FAIL (1/1) (gamma=0_vs_CE[0] mismatch vs reference)
+Decision: FAIL`
+  },
+  plain_ce: {
+    decision: "FAIL",
+    badgeClass: "rose",
+    layers: [
+      { name: "[1] Contract", status: "PASS (1)", cls: "st-pass", detail: "Log-sum-exp CE is finite on +-1e4 logits" },
+      { name: "[2] Self-Consistency", status: "PASS (1)", cls: "st-pass", detail: "CE gradient matches finite differences exactly" },
+      { name: "[3] Definition Anchor", status: "FAIL (1/1)", cls: "st-fail", detail: "Passes gamma=0 limit, caught by gamma=2 analytical point" }
+    ],
+    reason: "A subtle bug where `gamma` is ignored passes shapes, gradcheck, and even the gamma=0 degenerate limit. The closed-form analytical anchor at gamma=2 catches it immediately.",
+    receipt: `=== EVIDENCE RECEIPT (focal_loss.gate.py) ===
+  [1] Contract         PASS (1)
+  [2] Self-Consistent  PASS (1)
+  [3] Def-Anchor       FAIL (1/1) (Analytical uniform-logit focal loss mismatch at gamma=2.0)
+Decision: FAIL`
+  },
+  untagged: {
+    decision: "INSUFFICIENT_EVIDENCE",
+    badgeClass: "amber",
+    layers: [
+      { name: "[1] Contract", status: "MISSING", cls: "st-miss", detail: "No @contract checks declared" },
+      { name: "[2] Self-Consistency", status: "MISSING", cls: "st-miss", detail: "No @self_consistency checks declared" },
+      { name: "[3] Definition Anchor", status: "MISSING", cls: "st-miss", detail: "No @definition_anchor checks declared" }
+    ],
+    reason: "Plain untagged scripts that exit 0 return exit code 2 (INSUFFICIENT_EVIDENCE) instead of falsely claiming ACCEPT.",
+    receipt: `=== EVIDENCE RECEIPT (verify.py) ===
+Mode: plain_script
+  [1] Contract         MISSING
+  [2] Self-Consistent  MISSING
+  [3] Def-Anchor       MISSING
+Decision: INSUFFICIENT_EVIDENCE
+Reason  : Plain script exited 0, but checks are untagged so three-layer coverage is unknown.`
+  },
+  exact: {
+    decision: "ACCEPT",
+    badgeClass: "",
+    layers: [
+      { name: "[1] Contract", status: "PASS (1)", cls: "st-pass", detail: "Finite on extreme & saturated logits for gamma in (0, 0.5, 1, 2)" },
+      { name: "[2] Self-Consistency", status: "PASS (1)", cls: "st-pass", detail: "Finite-diff gradcheck max_err=1.65e-10" },
+      { name: "[3] Definition Anchor", status: "PASS (1)", cls: "st-pass", detail: "gamma0_ce_err=2.78e-17, uniform_err=0.00e+00" }
+    ],
+    reason: "Zero failures and every required evidence layer has passing verification.",
+    receipt: `=== EVIDENCE RECEIPT (focal_loss.gate.py) ===
+Mode: structured_gate | Elapsed: 272.7 ms
+  [1] Contract         PASS (1)   (test_shapes_extreme_and_saturated_logits: finite on extreme & saturated logits for gamma in (0, 0.5, 1, 2))
+  [2] Self-Consistent  PASS (1)   (test_finite_difference_gradient: max_err=1.65e-10)
+  [3] Def-Anchor       PASS (1)   (test_degenerate_gamma_zero_and_analytical_point: gamma0_ce_err=2.78e-17, uniform_err=0.00e+00)
+Decision: ACCEPT`
+  }
+};
+
+function renderGate(key) {
+  const g = GATE_CASES[key];
+  const boxes = g.layers.map(l => `
+    <div class="layer-box">
+      <div class="layer-name">${l.name}</div>
+      <div class="layer-status ${l.cls}">${l.status}</div>
+      <div style="font-size:12px; color:var(--muted); margin-top:4px;">${l.detail}</div>
+    </div>
+  `).join("");
+  document.getElementById("gatePanel").innerHTML = `
+    <div class="panel-head">
+      <div class="panel-title">Gate Decision</div>
+      <span class="badge ${g.badgeClass}">${g.decision}</span>
+    </div>
+    <p style="font-size:13.5px; color:var(--muted);">${g.reason}</p>
+    <div class="receipt-layers">${boxes}</div>
+    <pre>${g.receipt.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+  `;
+}
+
+document.querySelectorAll("#gateCards .gate-card").forEach(card => {
+  card.addEventListener("click", () => {
+    document.querySelectorAll("#gateCards .gate-card").forEach(c => c.classList.remove("active"));
+    card.classList.add("active");
+    renderGate(card.dataset.case);
+  });
+});
+renderGate("vacuous");
+</script>
+</body>
+</html>

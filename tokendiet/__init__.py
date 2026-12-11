@@ -1,0 +1,70 @@
+"""Token-Diet: Zero-dependency context distillation and 3-layer numerical verification."""
+
+from __future__ import annotations
+
+from tokendiet.distill import (
+    DistillResult,
+    classify_error,
+    distill_error,
+    distill_file,
+    distill_log,
+    distill_with_deps,
+    distill_workspace,
+    error_signature,
+    estimate_tokens,
+    run_and_distill,
+    zoom_target,
+)
+from tokendiet.gate import (
+    ALL_LAYERS,
+    CheckResult,
+    CheckStatus,
+    EvidenceLayer,
+    EvidenceReceipt,
+    GateDecision,
+    GateSuite,
+    check_conservation,
+    check_degenerate_limit,
+    check_finite_and_shape,
+    check_gradcheck,
+    check_idempotent,
+    check_permutation_invariance,
+    contract,
+    definition_anchor,
+    run_gate,
+    self_consistency,
+)
+
+__version__ = "0.3.0"
+
+__all__ = [
+    "__version__",
+    "DistillResult",
+    "classify_error",
+    "distill_error",
+    "distill_file",
+    "distill_log",
+    "distill_with_deps",
+    "distill_workspace",
+    "error_signature",
+    "estimate_tokens",
+    "run_and_distill",
+    "zoom_target",
+    "ALL_LAYERS",
+    "CheckResult",
+    "CheckStatus",
+    "EvidenceLayer",
+    "EvidenceReceipt",
+    "GateDecision",
+    "GateSuite",
+    "contract",
+    "self_consistency",
+    "definition_anchor",
+    "check_gradcheck",
+    "check_finite_and_shape",
+    "check_degenerate_limit",
+    "check_permutation_invariance",
+    "check_idempotent",
+    "check_conservation",
+    "run_gate",
+]

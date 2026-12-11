@@ -1,0 +1,412 @@
+# Experiment: resnet_focal_ablation_v2
+# Note: run restarted after lr_spike at epoch 12; ignore NaN or grad_norm > 50 checkpoints
+[SYSTEM] === Starting Run 1 (seed=42, lr=3e-4) ===
+2026-12-01T10:01:01Z [STEP] run=1 epoch=1 step=01 train_loss=1.97400 lr=0.00030
+2026-12-01T10:01:02Z [STEP] run=1 epoch=1 step=02 train_loss=1.85556 lr=0.00030
+2026-12-01T10:01:03Z [STEP] run=1 epoch=1 step=03 train_loss=1.74423 lr=0.00030
+2026-12-01T10:01:04Z [STEP] run=1 epoch=1 step=04 train_loss=1.63957 lr=0.00030
+2026-12-01T10:01:05Z [STEP] run=1 epoch=1 step=05 train_loss=1.54120 lr=0.00030
+2026-12-01T10:01:06Z [STEP] run=1 epoch=1 step=06 train_loss=1.44873 lr=0.00030
+2026-12-01T10:01:07Z [STEP] run=1 epoch=1 step=07 train_loss=1.36180 lr=0.00030
+2026-12-01T10:01:08Z [STEP] run=1 epoch=1 step=08 train_loss=1.28009 lr=0.00030
+2026-12-01T10:01:09Z [STEP] run=1 epoch=1 step=09 train_loss=1.20329 lr=0.00030
+2026-12-01T10:01:10Z [STEP] run=1 epoch=1 step=10 train_loss=1.13109 lr=0.00030
+2026-12-01T10:01:59Z [EVAL] run=1 epoch=1 train_loss=1.13109 val_loss=1.15802 grad_norm=3.100 ckpt=ckpt_r1_e01.pt
+2026-12-01T10:02:01Z [STEP] run=1 epoch=2 step=01 train_loss=1.06323 lr=0.00030
+2026-12-01T10:02:02Z [STEP] run=1 epoch=2 step=02 train_loss=0.99943 lr=0.00030
+2026-12-01T10:02:03Z [STEP] run=1 epoch=2 step=03 train_loss=0.93947 lr=0.00030
+2026-12-01T10:02:04Z [STEP] run=1 epoch=2 step=04 train_loss=0.88310 lr=0.00030
+2026-12-01T10:02:05Z [STEP] run=1 epoch=2 step=05 train_loss=0.83011 lr=0.00030
+2026-12-01T10:02:06Z [STEP] run=1 epoch=2 step=06 train_loss=0.78031 lr=0.00030
+2026-12-01T10:02:07Z [STEP] run=1 epoch=2 step=07 train_loss=0.73349 lr=0.00030
+2026-12-01T10:02:08Z [STEP] run=1 epoch=2 step=08 train_loss=0.68948 lr=0.00030
+2026-12-01T10:02:09Z [STEP] run=1 epoch=2 step=09 train_loss=0.64811 lr=0.00030
+2026-12-01T10:02:10Z [STEP] run=1 epoch=2 step=10 train_loss=0.60922 lr=0.00030
+2026-12-01T10:02:59Z [EVAL] run=1 epoch=2 train_loss=0.60922 val_loss=0.62373 grad_norm=3.100 ckpt=ckpt_r1_e02.pt
+2026-12-01T10:03:01Z [STEP] run=1 epoch=3 step=01 train_loss=0.57267 lr=0.00030
+2026-12-01T10:03:02Z [STEP] run=1 epoch=3 step=02 train_loss=0.53831 lr=0.00030
+2026-12-01T10:03:03Z [STEP] run=1 epoch=3 step=03 train_loss=0.50601 lr=0.00030
+2026-12-01T10:03:04Z [STEP] run=1 epoch=3 step=04 train_loss=0.47565 lr=0.00030
+2026-12-01T10:03:05Z [STEP] run=1 epoch=3 step=05 train_loss=0.44711 lr=0.00030
+2026-12-01T10:03:06Z [STEP] run=1 epoch=3 step=06 train_loss=0.42028 lr=0.00030
+2026-12-01T10:03:07Z [STEP] run=1 epoch=3 step=07 train_loss=0.39507 lr=0.00030
+2026-12-01T10:03:08Z [STEP] run=1 epoch=3 step=08 train_loss=0.37136 lr=0.00030
+2026-12-01T10:03:09Z [STEP] run=1 epoch=3 step=09 train_loss=0.34908 lr=0.00030
+2026-12-01T10:03:10Z [STEP] run=1 epoch=3 step=10 train_loss=0.32814 lr=0.00030
+2026-12-01T10:03:59Z [EVAL] run=1 epoch=3 train_loss=0.32814 val_loss=0.33595 grad_norm=3.100 ckpt=ckpt_r1_e03.pt
+2026-12-01T10:04:01Z [STEP] run=1 epoch=4 step=01 train_loss=0.30845 lr=0.00030
+2026-12-01T10:04:02Z [STEP] run=1 epoch=4 step=02 train_loss=0.28994 lr=0.00030
+2026-12-01T10:04:03Z [STEP] run=1 epoch=4 step=03 train_loss=0.27255 lr=0.00030
+2026-12-01T10:04:04Z [STEP] run=1 epoch=4 step=04 train_loss=0.25619 lr=0.00030
+2026-12-01T10:04:05Z [STEP] run=1 epoch=4 step=05 train_loss=0.24082 lr=0.00030
+2026-12-01T10:04:06Z [STEP] run=1 epoch=4 step=06 train_loss=0.22637 lr=0.00030
+2026-12-01T10:04:07Z [STEP] run=1 epoch=4 step=07 train_loss=0.21279 lr=0.00030
+2026-12-01T10:04:08Z [STEP] run=1 epoch=4 step=08 train_loss=0.20002 lr=0.00030
+2026-12-01T10:04:09Z [STEP] run=1 epoch=4 step=09 train_loss=0.18802 lr=0.00030
+2026-12-01T10:04:10Z [STEP] run=1 epoch=4 step=10 train_loss=0.17674 lr=0.00030
+2026-12-01T10:04:59Z [EVAL] run=1 epoch=4 train_loss=0.17674 val_loss=0.18095 grad_norm=3.100 ckpt=ckpt_r1_e04.pt
+2026-12-01T10:05:01Z [STEP] run=1 epoch=5 step=01 train_loss=0.16614 lr=0.00030
+2026-12-01T10:05:02Z [STEP] run=1 epoch=5 step=02 train_loss=0.15617 lr=0.00030
+2026-12-01T10:05:03Z [STEP] run=1 epoch=5 step=03 train_loss=0.14680 lr=0.00030
+2026-12-01T10:05:04Z [STEP] run=1 epoch=5 step=04 train_loss=0.13799 lr=0.00030
+2026-12-01T10:05:05Z [STEP] run=1 epoch=5 step=05 train_loss=0.12971 lr=0.00030
+2026-12-01T10:05:06Z [STEP] run=1 epoch=5 step=06 train_loss=0.12193 lr=0.00030
+2026-12-01T10:05:07Z [STEP] run=1 epoch=5 step=07 train_loss=0.11461 lr=0.00030
+2026-12-01T10:05:08Z [STEP] run=1 epoch=5 step=08 train_loss=0.10773 lr=0.00030
+2026-12-01T10:05:09Z [STEP] run=1 epoch=5 step=09 train_loss=0.10127 lr=0.00030
+2026-12-01T10:05:10Z [STEP] run=1 epoch=5 step=10 train_loss=0.09519 lr=0.00030
+2026-12-01T10:05:59Z [EVAL] run=1 epoch=5 train_loss=0.09519 val_loss=0.09746 grad_norm=3.100 ckpt=ckpt_r1_e05.pt
+2026-12-01T10:06:01Z [STEP] run=1 epoch=6 step=01 train_loss=0.08948 lr=0.00030
+2026-12-01T10:06:02Z [STEP] run=1 epoch=6 step=02 train_loss=0.08411 lr=0.00030
+2026-12-01T10:06:03Z [STEP] run=1 epoch=6 step=03 train_loss=0.07907 lr=0.00030
+2026-12-01T10:06:04Z [STEP] run=1 epoch=6 step=04 train_loss=0.07432 lr=0.00030
+2026-12-01T10:06:05Z [STEP] run=1 epoch=6 step=05 train_loss=0.06986 lr=0.00030
+2026-12-01T10:06:06Z [STEP] run=1 epoch=6 step=06 train_loss=0.06567 lr=0.00030
+2026-12-01T10:06:07Z [STEP] run=1 epoch=6 step=07 train_loss=0.06173 lr=0.00030
+2026-12-01T10:06:08Z [STEP] run=1 epoch=6 step=08 train_loss=0.05803 lr=0.00030
+2026-12-01T10:06:09Z [STEP] run=1 epoch=6 step=09 train_loss=0.05455 lr=0.00030
+2026-12-01T10:06:10Z [STEP] run=1 epoch=6 step=10 train_loss=0.05127 lr=0.00030
+2026-12-01T10:06:59Z [EVAL] run=1 epoch=6 train_loss=0.05127 val_loss=0.05249 grad_norm=3.100 ckpt=ckpt_r1_e06.pt
+2026-12-01T10:07:01Z [STEP] run=1 epoch=7 step=01 train_loss=0.04820 lr=0.00030
+2026-12-01T10:07:02Z [STEP] run=1 epoch=7 step=02 train_loss=0.04531 lr=0.00030
+2026-12-01T10:07:03Z [STEP] run=1 epoch=7 step=03 train_loss=0.04259 lr=0.00030
+2026-12-01T10:07:04Z [STEP] run=1 epoch=7 step=04 train_loss=0.04003 lr=0.00030
+2026-12-01T10:07:05Z [STEP] run=1 epoch=7 step=05 train_loss=0.03763 lr=0.00030
+2026-12-01T10:07:06Z [STEP] run=1 epoch=7 step=06 train_loss=0.03537 lr=0.00030
+2026-12-01T10:07:07Z [STEP] run=1 epoch=7 step=07 train_loss=0.03325 lr=0.00030
+2026-12-01T10:07:08Z [STEP] run=1 epoch=7 step=08 train_loss=0.03125 lr=0.00030
+2026-12-01T10:07:09Z [STEP] run=1 epoch=7 step=09 train_loss=0.02938 lr=0.00030
+2026-12-01T10:07:10Z [STEP] run=1 epoch=7 step=10 train_loss=0.02762 lr=0.00030
+2026-12-01T10:07:59Z [EVAL] run=1 epoch=7 train_loss=0.02762 val_loss=0.02827 grad_norm=3.100 ckpt=ckpt_r1_e07.pt
+2026-12-01T10:08:01Z [STEP] run=1 epoch=8 step=01 train_loss=0.02596 lr=0.00030
+2026-12-01T10:08:02Z [STEP] run=1 epoch=8 step=02 train_loss=0.02440 lr=0.00030
+2026-12-01T10:08:03Z [STEP] run=1 epoch=8 step=03 train_loss=0.02294 lr=0.00030
+2026-12-01T10:08:04Z [STEP] run=1 epoch=8 step=04 train_loss=0.02156 lr=0.00030
+2026-12-01T10:08:05Z [STEP] run=1 epoch=8 step=05 train_loss=0.02027 lr=0.00030
+2026-12-01T10:08:06Z [STEP] run=1 epoch=8 step=06 train_loss=0.01905 lr=0.00030
+2026-12-01T10:08:07Z [STEP] run=1 epoch=8 step=07 train_loss=0.01791 lr=0.00030
+2026-12-01T10:08:08Z [STEP] run=1 epoch=8 step=08 train_loss=0.01683 lr=0.00030
+2026-12-01T10:08:09Z [STEP] run=1 epoch=8 step=09 train_loss=0.01582 lr=0.00030
+2026-12-01T10:08:10Z [STEP] run=1 epoch=8 step=10 train_loss=0.01487 lr=0.00030
+2026-12-01T10:08:59Z [EVAL] run=1 epoch=8 train_loss=0.01487 val_loss=0.01523 grad_norm=3.100 ckpt=ckpt_r1_e08.pt
+2026-12-01T10:09:01Z [STEP] run=1 epoch=9 step=01 train_loss=0.01398 lr=0.00030
+2026-12-01T10:09:02Z [STEP] run=1 epoch=9 step=02 train_loss=0.01314 lr=0.00030
+2026-12-01T10:09:03Z [STEP] run=1 epoch=9 step=03 train_loss=0.01235 lr=0.00030
+2026-12-01T10:09:04Z [STEP] run=1 epoch=9 step=04 train_loss=0.01161 lr=0.00030
+2026-12-01T10:09:05Z [STEP] run=1 epoch=9 step=05 train_loss=0.01092 lr=0.00030
+2026-12-01T10:09:06Z [STEP] run=1 epoch=9 step=06 train_loss=0.01026 lr=0.00030
+2026-12-01T10:09:07Z [STEP] run=1 epoch=9 step=07 train_loss=0.00965 lr=0.00030
+2026-12-01T10:09:08Z [STEP] run=1 epoch=9 step=08 train_loss=0.00907 lr=0.00030
+2026-12-01T10:09:09Z [STEP] run=1 epoch=9 step=09 train_loss=0.00852 lr=0.00030
+2026-12-01T10:09:10Z [STEP] run=1 epoch=9 step=10 train_loss=0.00801 lr=0.00030
+2026-12-01T10:09:59Z [EVAL] run=1 epoch=9 train_loss=0.00801 val_loss=0.00820 grad_norm=3.100 ckpt=ckpt_r1_e09.pt
+2026-12-01T10:10:01Z [STEP] run=1 epoch=10 step=01 train_loss=0.00753 lr=0.00030
+2026-12-01T10:10:02Z [STEP] run=1 epoch=10 step=02 train_loss=0.00708 lr=0.00030
+2026-12-01T10:10:03Z [STEP] run=1 epoch=10 step=03 train_loss=0.00665 lr=0.00030
+2026-12-01T10:10:04Z [STEP] run=1 epoch=10 step=04 train_loss=0.00626 lr=0.00030
+2026-12-01T10:10:05Z [STEP] run=1 epoch=10 step=05 train_loss=0.00588 lr=0.00030
+2026-12-01T10:10:06Z [STEP] run=1 epoch=10 step=06 train_loss=0.00553 lr=0.00030
+2026-12-01T10:10:07Z [STEP] run=1 epoch=10 step=07 train_loss=0.00520 lr=0.00030
+2026-12-01T10:10:08Z [STEP] run=1 epoch=10 step=08 train_loss=0.00488 lr=0.00030
+2026-12-01T10:10:09Z [STEP] run=1 epoch=10 step=09 train_loss=0.00459 lr=0.00030
+2026-12-01T10:10:10Z [STEP] run=1 epoch=10 step=10 train_loss=0.00432 lr=0.00030
+2026-12-01T10:10:59Z [EVAL] run=1 epoch=10 train_loss=0.00432 val_loss=0.00442 grad_norm=3.100 ckpt=ckpt_r1_e10.pt
+2026-12-01T10:11:01Z [STEP] run=1 epoch=11 step=01 train_loss=0.00406 lr=0.00030
+2026-12-01T10:11:02Z [STEP] run=1 epoch=11 step=02 train_loss=0.00381 lr=0.00030
+2026-12-01T10:11:03Z [STEP] run=1 epoch=11 step=03 train_loss=0.00358 lr=0.00030
+2026-12-01T10:11:04Z [STEP] run=1 epoch=11 step=04 train_loss=0.00337 lr=0.00030
+2026-12-01T10:11:05Z [STEP] run=1 epoch=11 step=05 train_loss=0.00317 lr=0.00030
+2026-12-01T10:11:06Z [STEP] run=1 epoch=11 step=06 train_loss=0.00298 lr=0.00030
+2026-12-01T10:11:07Z [STEP] run=1 epoch=11 step=07 train_loss=0.00280 lr=0.00030
+2026-12-01T10:11:08Z [STEP] run=1 epoch=11 step=08 train_loss=0.00263 lr=0.00030
+2026-12-01T10:11:09Z [STEP] run=1 epoch=11 step=09 train_loss=0.00247 lr=0.00030
+2026-12-01T10:11:10Z [STEP] run=1 epoch=11 step=10 train_loss=0.00232 lr=0.00030
+2026-12-01T10:11:59Z [EVAL] run=1 epoch=11 train_loss=0.00232 val_loss=0.00238 grad_norm=3.100 ckpt=ckpt_r1_e11.pt
+2026-12-01T10:12:01Z [STEP] run=1 epoch=12 step=01 train_loss=0.00218 lr=0.00030
+2026-12-01T10:12:02Z [STEP] run=1 epoch=12 step=02 train_loss=0.00205 lr=0.00030
+2026-12-01T10:12:03Z [STEP] run=1 epoch=12 step=03 train_loss=0.00193 lr=0.00030
+2026-12-01T10:12:04Z [STEP] run=1 epoch=12 step=04 train_loss=0.00181 lr=0.00030
+2026-12-01T10:12:05Z [STEP] run=1 epoch=12 step=05 train_loss=0.00171 lr=0.00030
+2026-12-01T10:12:06Z [STEP] run=1 epoch=12 step=06 train_loss=0.00160 lr=0.00030
+2026-12-01T10:12:07Z [STEP] run=1 epoch=12 step=07 train_loss=0.00151 lr=0.00030
+2026-12-01T10:12:08Z [STEP] run=1 epoch=12 step=08 train_loss=0.00142 lr=0.00030
+2026-12-01T10:12:09Z [STEP] run=1 epoch=12 step=09 train_loss=0.00133 lr=0.00030
+2026-12-01T10:12:10Z [STEP] run=1 epoch=12 step=10 train_loss=0.00125 lr=0.00030
+2026-12-01T10:12:59Z [EVAL] run=1 epoch=12 train_loss=0.00125 val_loss=NaN grad_norm=142.800 ckpt=ckpt_r1_e12.pt
+2026-12-01T10:13:00Z [WARNING] Divergence detected (val_loss=NaN, grad_norm=142.8); restarting with lr=1e-4
+[SYSTEM] === Starting Run 2 (seed=42, lr=1e-4) ===
+2026-12-01T11:01:01Z [STEP] run=2 epoch=1 step=01 train_loss=1.84300 lr=0.00010
+2026-12-01T11:01:02Z [STEP] run=2 epoch=1 step=02 train_loss=1.78771 lr=0.00010
+2026-12-01T11:01:03Z [STEP] run=2 epoch=1 step=03 train_loss=1.73408 lr=0.00010
+2026-12-01T11:01:04Z [STEP] run=2 epoch=1 step=04 train_loss=1.68206 lr=0.00010
+2026-12-01T11:01:05Z [STEP] run=2 epoch=1 step=05 train_loss=1.63159 lr=0.00010
+2026-12-01T11:01:06Z [STEP] run=2 epoch=1 step=06 train_loss=1.58265 lr=0.00010
+2026-12-01T11:01:07Z [STEP] run=2 epoch=1 step=07 train_loss=1.53517 lr=0.00010
+2026-12-01T11:01:08Z [STEP] run=2 epoch=1 step=08 train_loss=1.48911 lr=0.00010
+2026-12-01T11:01:09Z [STEP] run=2 epoch=1 step=09 train_loss=1.44444 lr=0.00010
+2026-12-01T11:01:10Z [STEP] run=2 epoch=1 step=10 train_loss=1.40111 lr=0.00010
+2026-12-01T11:01:59Z [EVAL] run=2 epoch=1 train_loss=1.40111 val_loss=1.44111 grad_norm=1.842 ckpt=ckpt_r2_e01.pt
+2026-12-01T11:02:01Z [STEP] run=2 epoch=2 step=01 train_loss=1.35907 lr=0.00010
+2026-12-01T11:02:02Z [STEP] run=2 epoch=2 step=02 train_loss=1.31830 lr=0.00010
+2026-12-01T11:02:03Z [STEP] run=2 epoch=2 step=03 train_loss=1.27875 lr=0.00010
+2026-12-01T11:02:04Z [STEP] run=2 epoch=2 step=04 train_loss=1.24039 lr=0.00010
+2026-12-01T11:02:05Z [STEP] run=2 epoch=2 step=05 train_loss=1.20318 lr=0.00010
+2026-12-01T11:02:06Z [STEP] run=2 epoch=2 step=06 train_loss=1.16708 lr=0.00010
+2026-12-01T11:02:07Z [STEP] run=2 epoch=2 step=07 train_loss=1.13207 lr=0.00010
+2026-12-01T11:02:08Z [STEP] run=2 epoch=2 step=08 train_loss=1.09811 lr=0.00010
+2026-12-01T11:02:09Z [STEP] run=2 epoch=2 step=09 train_loss=1.06516 lr=0.00010
+2026-12-01T11:02:10Z [STEP] run=2 epoch=2 step=10 train_loss=1.03321 lr=0.00010
+2026-12-01T11:02:59Z [EVAL] run=2 epoch=2 train_loss=1.03321 val_loss=1.07321 grad_norm=1.842 ckpt=ckpt_r2_e02.pt
+2026-12-01T11:03:01Z [STEP] run=2 epoch=3 step=01 train_loss=1.00221 lr=0.00010
+2026-12-01T11:03:02Z [STEP] run=2 epoch=3 step=02 train_loss=0.97215 lr=0.00010
+2026-12-01T11:03:03Z [STEP] run=2 epoch=3 step=03 train_loss=0.94298 lr=0.00010
+2026-12-01T11:03:04Z [STEP] run=2 epoch=3 step=04 train_loss=0.91469 lr=0.00010
+2026-12-01T11:03:05Z [STEP] run=2 epoch=3 step=05 train_loss=0.88725 lr=0.00010
+2026-12-01T11:03:06Z [STEP] run=2 epoch=3 step=06 train_loss=0.86063 lr=0.00010
+2026-12-01T11:03:07Z [STEP] run=2 epoch=3 step=07 train_loss=0.83482 lr=0.00010
+2026-12-01T11:03:08Z [STEP] run=2 epoch=3 step=08 train_loss=0.80977 lr=0.00010
+2026-12-01T11:03:09Z [STEP] run=2 epoch=3 step=09 train_loss=0.78548 lr=0.00010
+2026-12-01T11:03:10Z [STEP] run=2 epoch=3 step=10 train_loss=0.76191 lr=0.00010
+2026-12-01T11:03:59Z [EVAL] run=2 epoch=3 train_loss=0.76191 val_loss=0.80191 grad_norm=1.842 ckpt=ckpt_r2_e03.pt
+2026-12-01T11:04:01Z [STEP] run=2 epoch=4 step=01 train_loss=0.73906 lr=0.00010
+2026-12-01T11:04:02Z [STEP] run=2 epoch=4 step=02 train_loss=0.71688 lr=0.00010
+2026-12-01T11:04:03Z [STEP] run=2 epoch=4 step=03 train_loss=0.69538 lr=0.00010
+2026-12-01T11:04:04Z [STEP] run=2 epoch=4 step=04 train_loss=0.67452 lr=0.00010
+2026-12-01T11:04:05Z [STEP] run=2 epoch=4 step=05 train_loss=0.65428 lr=0.00010
+2026-12-01T11:04:06Z [STEP] run=2 epoch=4 step=06 train_loss=0.63465 lr=0.00010
+2026-12-01T11:04:07Z [STEP] run=2 epoch=4 step=07 train_loss=0.61561 lr=0.00010
+2026-12-01T11:04:08Z [STEP] run=2 epoch=4 step=08 train_loss=0.59714 lr=0.00010
+2026-12-01T11:04:09Z [STEP] run=2 epoch=4 step=09 train_loss=0.57923 lr=0.00010
+2026-12-01T11:04:10Z [STEP] run=2 epoch=4 step=10 train_loss=0.56185 lr=0.00010
+2026-12-01T11:04:59Z [EVAL] run=2 epoch=4 train_loss=0.56185 val_loss=0.60185 grad_norm=1.842 ckpt=ckpt_r2_e04.pt
+2026-12-01T11:05:01Z [STEP] run=2 epoch=5 step=01 train_loss=0.54500 lr=0.00010
+2026-12-01T11:05:02Z [STEP] run=2 epoch=5 step=02 train_loss=0.52865 lr=0.00010
+2026-12-01T11:05:03Z [STEP] run=2 epoch=5 step=03 train_loss=0.51279 lr=0.00010
+2026-12-01T11:05:04Z [STEP] run=2 epoch=5 step=04 train_loss=0.49740 lr=0.00010
+2026-12-01T11:05:05Z [STEP] run=2 epoch=5 step=05 train_loss=0.48248 lr=0.00010
+2026-12-01T11:05:06Z [STEP] run=2 epoch=5 step=06 train_loss=0.46801 lr=0.00010
+2026-12-01T11:05:07Z [STEP] run=2 epoch=5 step=07 train_loss=0.45397 lr=0.00010
+2026-12-01T11:05:08Z [STEP] run=2 epoch=5 step=08 train_loss=0.44035 lr=0.00010
+2026-12-01T11:05:09Z [STEP] run=2 epoch=5 step=09 train_loss=0.42714 lr=0.00010
+2026-12-01T11:05:10Z [STEP] run=2 epoch=5 step=10 train_loss=0.41432 lr=0.00010
+2026-12-01T11:05:59Z [EVAL] run=2 epoch=5 train_loss=0.41432 val_loss=0.45432 grad_norm=1.842 ckpt=ckpt_r2_e05.pt
+2026-12-01T11:06:01Z [STEP] run=2 epoch=6 step=01 train_loss=0.40189 lr=0.00010
+2026-12-01T11:06:02Z [STEP] run=2 epoch=6 step=02 train_loss=0.38984 lr=0.00010
+2026-12-01T11:06:03Z [STEP] run=2 epoch=6 step=03 train_loss=0.37814 lr=0.00010
+2026-12-01T11:06:04Z [STEP] run=2 epoch=6 step=04 train_loss=0.36680 lr=0.00010
+2026-12-01T11:06:05Z [STEP] run=2 epoch=6 step=05 train_loss=0.35579 lr=0.00010
+2026-12-01T11:06:06Z [STEP] run=2 epoch=6 step=06 train_loss=0.34512 lr=0.00010
+2026-12-01T11:06:07Z [STEP] run=2 epoch=6 step=07 train_loss=0.33477 lr=0.00010
+2026-12-01T11:06:08Z [STEP] run=2 epoch=6 step=08 train_loss=0.32472 lr=0.00010
+2026-12-01T11:06:09Z [STEP] run=2 epoch=6 step=09 train_loss=0.31498 lr=0.00010
+2026-12-01T11:06:10Z [STEP] run=2 epoch=6 step=10 train_loss=0.30553 lr=0.00010
+2026-12-01T11:06:59Z [EVAL] run=2 epoch=6 train_loss=0.30553 val_loss=0.34553 grad_norm=1.842 ckpt=ckpt_r2_e06.pt
+2026-12-01T11:07:01Z [STEP] run=2 epoch=7 step=01 train_loss=0.29637 lr=0.00010
+2026-12-01T11:07:02Z [STEP] run=2 epoch=7 step=02 train_loss=0.28748 lr=0.00010
+2026-12-01T11:07:03Z [STEP] run=2 epoch=7 step=03 train_loss=0.27885 lr=0.00010
+2026-12-01T11:07:04Z [STEP] run=2 epoch=7 step=04 train_loss=0.27049 lr=0.00010
+2026-12-01T11:07:05Z [STEP] run=2 epoch=7 step=05 train_loss=0.26237 lr=0.00010
+2026-12-01T11:07:06Z [STEP] run=2 epoch=7 step=06 train_loss=0.25450 lr=0.00010
+2026-12-01T11:07:07Z [STEP] run=2 epoch=7 step=07 train_loss=0.24687 lr=0.00010
+2026-12-01T11:07:08Z [STEP] run=2 epoch=7 step=08 train_loss=0.23946 lr=0.00010
+2026-12-01T11:07:09Z [STEP] run=2 epoch=7 step=09 train_loss=0.23228 lr=0.00010
+2026-12-01T11:07:10Z [STEP] run=2 epoch=7 step=10 train_loss=0.22531 lr=0.00010
+2026-12-01T11:07:59Z [EVAL] run=2 epoch=7 train_loss=0.22531 val_loss=0.26531 grad_norm=1.842 ckpt=ckpt_r2_e07.pt
+2026-12-01T11:08:01Z [STEP] run=2 epoch=8 step=01 train_loss=0.21855 lr=0.00010
+2026-12-01T11:08:02Z [STEP] run=2 epoch=8 step=02 train_loss=0.21199 lr=0.00010
+2026-12-01T11:08:03Z [STEP] run=2 epoch=8 step=03 train_loss=0.20563 lr=0.00010
+2026-12-01T11:08:04Z [STEP] run=2 epoch=8 step=04 train_loss=0.19946 lr=0.00010
+2026-12-01T11:08:05Z [STEP] run=2 epoch=8 step=05 train_loss=0.19348 lr=0.00010
+2026-12-01T11:08:06Z [STEP] run=2 epoch=8 step=06 train_loss=0.18767 lr=0.00010
+2026-12-01T11:08:07Z [STEP] run=2 epoch=8 step=07 train_loss=0.18204 lr=0.00010
+2026-12-01T11:08:08Z [STEP] run=2 epoch=8 step=08 train_loss=0.17658 lr=0.00010
+2026-12-01T11:08:09Z [STEP] run=2 epoch=8 step=09 train_loss=0.17129 lr=0.00010
+2026-12-01T11:08:10Z [STEP] run=2 epoch=8 step=10 train_loss=0.16615 lr=0.00010
+2026-12-01T11:08:59Z [EVAL] run=2 epoch=8 train_loss=0.16615 val_loss=0.20615 grad_norm=1.842 ckpt=ckpt_r2_e08.pt
+2026-12-01T11:09:01Z [STEP] run=2 epoch=9 step=01 train_loss=0.16116 lr=0.00010
+2026-12-01T11:09:02Z [STEP] run=2 epoch=9 step=02 train_loss=0.15633 lr=0.00010
+2026-12-01T11:09:03Z [STEP] run=2 epoch=9 step=03 train_loss=0.15164 lr=0.00010
+2026-12-01T11:09:04Z [STEP] run=2 epoch=9 step=04 train_loss=0.14709 lr=0.00010
+2026-12-01T11:09:05Z [STEP] run=2 epoch=9 step=05 train_loss=0.14268 lr=0.00010
+2026-12-01T11:09:06Z [STEP] run=2 epoch=9 step=06 train_loss=0.13840 lr=0.00010
+2026-12-01T11:09:07Z [STEP] run=2 epoch=9 step=07 train_loss=0.13424 lr=0.00010
+2026-12-01T11:09:08Z [STEP] run=2 epoch=9 step=08 train_loss=0.13022 lr=0.00010
+2026-12-01T11:09:09Z [STEP] run=2 epoch=9 step=09 train_loss=0.12631 lr=0.00010
+2026-12-01T11:09:10Z [STEP] run=2 epoch=9 step=10 train_loss=0.12252 lr=0.00010
+2026-12-01T11:09:59Z [EVAL] run=2 epoch=9 train_loss=0.12252 val_loss=0.16252 grad_norm=1.842 ckpt=ckpt_r2_e09.pt
+2026-12-01T11:10:01Z [STEP] run=2 epoch=10 step=01 train_loss=0.11885 lr=0.00010
+2026-12-01T11:10:02Z [STEP] run=2 epoch=10 step=02 train_loss=0.11528 lr=0.00010
+2026-12-01T11:10:03Z [STEP] run=2 epoch=10 step=03 train_loss=0.11182 lr=0.00010
+2026-12-01T11:10:04Z [STEP] run=2 epoch=10 step=04 train_loss=0.10847 lr=0.00010
+2026-12-01T11:10:05Z [STEP] run=2 epoch=10 step=05 train_loss=0.10521 lr=0.00010
+2026-12-01T11:10:06Z [STEP] run=2 epoch=10 step=06 train_loss=0.10206 lr=0.00010
+2026-12-01T11:10:07Z [STEP] run=2 epoch=10 step=07 train_loss=0.09899 lr=0.00010
+2026-12-01T11:10:08Z [STEP] run=2 epoch=10 step=08 train_loss=0.09602 lr=0.00010
+2026-12-01T11:10:09Z [STEP] run=2 epoch=10 step=09 train_loss=0.09314 lr=0.00010
+2026-12-01T11:10:10Z [STEP] run=2 epoch=10 step=10 train_loss=0.09035 lr=0.00010
+2026-12-01T11:10:59Z [EVAL] run=2 epoch=10 train_loss=0.09035 val_loss=0.13035 grad_norm=1.842 ckpt=ckpt_r2_e10.pt
+2026-12-01T11:11:01Z [STEP] run=2 epoch=11 step=01 train_loss=0.08764 lr=0.00010
+2026-12-01T11:11:02Z [STEP] run=2 epoch=11 step=02 train_loss=0.08501 lr=0.00010
+2026-12-01T11:11:03Z [STEP] run=2 epoch=11 step=03 train_loss=0.08246 lr=0.00010
+2026-12-01T11:11:04Z [STEP] run=2 epoch=11 step=04 train_loss=0.07999 lr=0.00010
+2026-12-01T11:11:05Z [STEP] run=2 epoch=11 step=05 train_loss=0.07759 lr=0.00010
+2026-12-01T11:11:06Z [STEP] run=2 epoch=11 step=06 train_loss=0.07526 lr=0.00010
+2026-12-01T11:11:07Z [STEP] run=2 epoch=11 step=07 train_loss=0.07300 lr=0.00010
+2026-12-01T11:11:08Z [STEP] run=2 epoch=11 step=08 train_loss=0.07081 lr=0.00010
+2026-12-01T11:11:09Z [STEP] run=2 epoch=11 step=09 train_loss=0.06869 lr=0.00010
+2026-12-01T11:11:10Z [STEP] run=2 epoch=11 step=10 train_loss=0.06663 lr=0.00010
+2026-12-01T11:11:59Z [EVAL] run=2 epoch=11 train_loss=0.06663 val_loss=0.10663 grad_norm=1.842 ckpt=ckpt_r2_e11.pt
+2026-12-01T11:12:01Z [STEP] run=2 epoch=12 step=01 train_loss=0.06463 lr=0.00010
+2026-12-01T11:12:02Z [STEP] run=2 epoch=12 step=02 train_loss=0.06269 lr=0.00010
+2026-12-01T11:12:03Z [STEP] run=2 epoch=12 step=03 train_loss=0.06081 lr=0.00010
+2026-12-01T11:12:04Z [STEP] run=2 epoch=12 step=04 train_loss=0.05898 lr=0.00010
+2026-12-01T11:12:05Z [STEP] run=2 epoch=12 step=05 train_loss=0.05721 lr=0.00010
+2026-12-01T11:12:06Z [STEP] run=2 epoch=12 step=06 train_loss=0.05550 lr=0.00010
+2026-12-01T11:12:07Z [STEP] run=2 epoch=12 step=07 train_loss=0.05383 lr=0.00010
+2026-12-01T11:12:08Z [STEP] run=2 epoch=12 step=08 train_loss=0.05222 lr=0.00010
+2026-12-01T11:12:09Z [STEP] run=2 epoch=12 step=09 train_loss=0.05065 lr=0.00010
+2026-12-01T11:12:10Z [STEP] run=2 epoch=12 step=10 train_loss=0.04913 lr=0.00010
+2026-12-01T11:12:59Z [EVAL] run=2 epoch=12 train_loss=0.04913 val_loss=0.08913 grad_norm=1.842 ckpt=ckpt_r2_e12.pt
+2026-12-01T11:13:01Z [STEP] run=2 epoch=13 step=01 train_loss=0.04766 lr=0.00010
+2026-12-01T11:13:02Z [STEP] run=2 epoch=13 step=02 train_loss=0.04623 lr=0.00010
+2026-12-01T11:13:03Z [STEP] run=2 epoch=13 step=03 train_loss=0.04484 lr=0.00010
+2026-12-01T11:13:04Z [STEP] run=2 epoch=13 step=04 train_loss=0.04350 lr=0.00010
+2026-12-01T11:13:05Z [STEP] run=2 epoch=13 step=05 train_loss=0.04219 lr=0.00010
+2026-12-01T11:13:06Z [STEP] run=2 epoch=13 step=06 train_loss=0.04093 lr=0.00010
+2026-12-01T11:13:07Z [STEP] run=2 epoch=13 step=07 train_loss=0.03970 lr=0.00010
+2026-12-01T11:13:08Z [STEP] run=2 epoch=13 step=08 train_loss=0.03851 lr=0.00010
+2026-12-01T11:13:09Z [STEP] run=2 epoch=13 step=09 train_loss=0.03735 lr=0.00010
+2026-12-01T11:13:10Z [STEP] run=2 epoch=13 step=10 train_loss=0.03623 lr=0.00010
+2026-12-01T11:13:59Z [EVAL] run=2 epoch=13 train_loss=0.03623 val_loss=0.07623 grad_norm=1.842 ckpt=ckpt_r2_e13.pt
+2026-12-01T11:14:01Z [STEP] run=2 epoch=14 step=01 train_loss=0.03514 lr=0.00010
+2026-12-01T11:14:02Z [STEP] run=2 epoch=14 step=02 train_loss=0.03409 lr=0.00010
+2026-12-01T11:14:03Z [STEP] run=2 epoch=14 step=03 train_loss=0.03307 lr=0.00010
+2026-12-01T11:14:04Z [STEP] run=2 epoch=14 step=04 train_loss=0.03207 lr=0.00010
+2026-12-01T11:14:05Z [STEP] run=2 epoch=14 step=05 train_loss=0.03111 lr=0.00010
+2026-12-01T11:14:06Z [STEP] run=2 epoch=14 step=06 train_loss=0.03018 lr=0.00010
+2026-12-01T11:14:07Z [STEP] run=2 epoch=14 step=07 train_loss=0.02927 lr=0.00010
+2026-12-01T11:14:08Z [STEP] run=2 epoch=14 step=08 train_loss=0.02840 lr=0.00010
+2026-12-01T11:14:09Z [STEP] run=2 epoch=14 step=09 train_loss=0.02754 lr=0.00010
+2026-12-01T11:14:10Z [STEP] run=2 epoch=14 step=10 train_loss=0.02672 lr=0.00010
+2026-12-01T11:14:59Z [EVAL] run=2 epoch=14 train_loss=0.02672 val_loss=0.06672 grad_norm=1.842 ckpt=ckpt_r2_e14.pt
+2026-12-01T11:15:01Z [STEP] run=2 epoch=15 step=01 train_loss=0.02592 lr=0.00010
+2026-12-01T11:15:02Z [STEP] run=2 epoch=15 step=02 train_loss=0.02514 lr=0.00010
+2026-12-01T11:15:03Z [STEP] run=2 epoch=15 step=03 train_loss=0.02438 lr=0.00010
+2026-12-01T11:15:04Z [STEP] run=2 epoch=15 step=04 train_loss=0.02365 lr=0.00010
+2026-12-01T11:15:05Z [STEP] run=2 epoch=15 step=05 train_loss=0.02294 lr=0.00010
+2026-12-01T11:15:06Z [STEP] run=2 epoch=15 step=06 train_loss=0.02225 lr=0.00010
+2026-12-01T11:15:07Z [STEP] run=2 epoch=15 step=07 train_loss=0.02159 lr=0.00010
+2026-12-01T11:15:08Z [STEP] run=2 epoch=15 step=08 train_loss=0.02094 lr=0.00010
+2026-12-01T11:15:09Z [STEP] run=2 epoch=15 step=09 train_loss=0.02031 lr=0.00010
+2026-12-01T11:15:10Z [STEP] run=2 epoch=15 step=10 train_loss=0.01970 lr=0.00010
+2026-12-01T11:15:59Z [EVAL] run=2 epoch=15 train_loss=0.01970 val_loss=0.05970 grad_norm=1.842 ckpt=ckpt_r2_e15.pt
+2026-12-01T11:16:01Z [STEP] run=2 epoch=16 step=01 train_loss=0.01911 lr=0.00010
+2026-12-01T11:16:02Z [STEP] run=2 epoch=16 step=02 train_loss=0.01854 lr=0.00010
+2026-12-01T11:16:03Z [STEP] run=2 epoch=16 step=03 train_loss=0.01798 lr=0.00010
+2026-12-01T11:16:04Z [STEP] run=2 epoch=16 step=04 train_loss=0.01744 lr=0.00010
+2026-12-01T11:16:05Z [STEP] run=2 epoch=16 step=05 train_loss=0.01692 lr=0.00010
+2026-12-01T11:16:06Z [STEP] run=2 epoch=16 step=06 train_loss=0.01641 lr=0.00010
+2026-12-01T11:16:07Z [STEP] run=2 epoch=16 step=07 train_loss=0.01592 lr=0.00010
+2026-12-01T11:16:08Z [STEP] run=2 epoch=16 step=08 train_loss=0.01544 lr=0.00010
+2026-12-01T11:16:09Z [STEP] run=2 epoch=16 step=09 train_loss=0.01498 lr=0.00010
+2026-12-01T11:16:10Z [STEP] run=2 epoch=16 step=10 train_loss=0.01453 lr=0.00010
+2026-12-01T11:16:59Z [EVAL] run=2 epoch=16 train_loss=0.01453 val_loss=0.05453 grad_norm=1.842 ckpt=ckpt_r2_e16.pt
+2026-12-01T11:17:01Z [STEP] run=2 epoch=17 step=01 train_loss=0.01409 lr=0.00010
+2026-12-01T11:17:02Z [STEP] run=2 epoch=17 step=02 train_loss=0.01367 lr=0.00010
+2026-12-01T11:17:03Z [STEP] run=2 epoch=17 step=03 train_loss=0.01326 lr=0.00010
+2026-12-01T11:17:04Z [STEP] run=2 epoch=17 step=04 train_loss=0.01286 lr=0.00010
+2026-12-01T11:17:05Z [STEP] run=2 epoch=17 step=05 train_loss=0.01248 lr=0.00010
+2026-12-01T11:17:06Z [STEP] run=2 epoch=17 step=06 train_loss=0.01210 lr=0.00010
+2026-12-01T11:17:07Z [STEP] run=2 epoch=17 step=07 train_loss=0.01174 lr=0.00010
+2026-12-01T11:17:08Z [STEP] run=2 epoch=17 step=08 train_loss=0.01139 lr=0.00010
+2026-12-01T11:17:09Z [STEP] run=2 epoch=17 step=09 train_loss=0.01105 lr=0.00010
+2026-12-01T11:17:10Z [STEP] run=2 epoch=17 step=10 train_loss=0.01071 lr=0.00010
+2026-12-01T11:17:59Z [EVAL] run=2 epoch=17 train_loss=0.01071 val_loss=0.05071 grad_norm=1.842 ckpt=ckpt_r2_e17.pt
+2026-12-01T11:18:01Z [STEP] run=2 epoch=18 step=01 train_loss=0.01039 lr=0.00010
+2026-12-01T11:18:02Z [STEP] run=2 epoch=18 step=02 train_loss=0.01008 lr=0.00010
+2026-12-01T11:18:03Z [STEP] run=2 epoch=18 step=03 train_loss=0.00978 lr=0.00010
+2026-12-01T11:18:04Z [STEP] run=2 epoch=18 step=04 train_loss=0.00948 lr=0.00010
+2026-12-01T11:18:05Z [STEP] run=2 epoch=18 step=05 train_loss=0.00920 lr=0.00010
+2026-12-01T11:18:06Z [STEP] run=2 epoch=18 step=06 train_loss=0.00892 lr=0.00010
+2026-12-01T11:18:07Z [STEP] run=2 epoch=18 step=07 train_loss=0.00866 lr=0.00010
+2026-12-01T11:18:08Z [STEP] run=2 epoch=18 step=08 train_loss=0.00840 lr=0.00010
+2026-12-01T11:18:09Z [STEP] run=2 epoch=18 step=09 train_loss=0.00815 lr=0.00010
+2026-12-01T11:18:10Z [STEP] run=2 epoch=18 step=10 train_loss=0.00790 lr=0.00010
+2026-12-01T11:18:59Z [EVAL] run=2 epoch=18 train_loss=0.00790 val_loss=0.04790 grad_norm=1.842 ckpt=ckpt_r2_e18.pt
+2026-12-01T11:19:01Z [STEP] run=2 epoch=19 step=01 train_loss=0.00766 lr=0.00010
+2026-12-01T11:19:02Z [STEP] run=2 epoch=19 step=02 train_loss=0.00743 lr=0.00010
+2026-12-01T11:19:03Z [STEP] run=2 epoch=19 step=03 train_loss=0.00721 lr=0.00010
+2026-12-01T11:19:04Z [STEP] run=2 epoch=19 step=04 train_loss=0.00699 lr=0.00010
+2026-12-01T11:19:05Z [STEP] run=2 epoch=19 step=05 train_loss=0.00678 lr=0.00010
+2026-12-01T11:19:06Z [STEP] run=2 epoch=19 step=06 train_loss=0.00658 lr=0.00010
+2026-12-01T11:19:07Z [STEP] run=2 epoch=19 step=07 train_loss=0.00638 lr=0.00010
+2026-12-01T11:19:08Z [STEP] run=2 epoch=19 step=08 train_loss=0.00619 lr=0.00010
+2026-12-01T11:19:09Z [STEP] run=2 epoch=19 step=09 train_loss=0.00601 lr=0.00010
+2026-12-01T11:19:10Z [STEP] run=2 epoch=19 step=10 train_loss=0.00583 lr=0.00010
+2026-12-01T11:19:59Z [EVAL] run=2 epoch=19 train_loss=0.00583 val_loss=0.04583 grad_norm=1.842 ckpt=ckpt_r2_e19.pt
+2026-12-01T11:20:01Z [STEP] run=2 epoch=20 step=01 train_loss=0.00565 lr=0.00010
+2026-12-01T11:20:02Z [STEP] run=2 epoch=20 step=02 train_loss=0.00548 lr=0.00010
+2026-12-01T11:20:03Z [STEP] run=2 epoch=20 step=03 train_loss=0.00532 lr=0.00010
+2026-12-01T11:20:04Z [STEP] run=2 epoch=20 step=04 train_loss=0.00516 lr=0.00010
+2026-12-01T11:20:05Z [STEP] run=2 epoch=20 step=05 train_loss=0.00500 lr=0.00010
+2026-12-01T11:20:06Z [STEP] run=2 epoch=20 step=06 train_loss=0.00485 lr=0.00010
+2026-12-01T11:20:07Z [STEP] run=2 epoch=20 step=07 train_loss=0.00471 lr=0.00010
+2026-12-01T11:20:08Z [STEP] run=2 epoch=20 step=08 train_loss=0.00457 lr=0.00010
+2026-12-01T11:20:09Z [STEP] run=2 epoch=20 step=09 train_loss=0.00443 lr=0.00010
+2026-12-01T11:20:10Z [STEP] run=2 epoch=20 step=10 train_loss=0.00430 lr=0.00010
+2026-12-01T11:20:59Z [EVAL] run=2 epoch=20 train_loss=0.00430 val_loss=0.04430 grad_norm=1.842 ckpt=ckpt_r2_e20.pt
+2026-12-01T11:21:01Z [STEP] run=2 epoch=21 step=01 train_loss=0.00417 lr=0.00010
+2026-12-01T11:21:02Z [STEP] run=2 epoch=21 step=02 train_loss=0.00404 lr=0.00010
+2026-12-01T11:21:03Z [STEP] run=2 epoch=21 step=03 train_loss=0.00392 lr=0.00010
+2026-12-01T11:21:04Z [STEP] run=2 epoch=21 step=04 train_loss=0.00380 lr=0.00010
+2026-12-01T11:21:05Z [STEP] run=2 epoch=21 step=05 train_loss=0.00369 lr=0.00010
+2026-12-01T11:21:06Z [STEP] run=2 epoch=21 step=06 train_loss=0.00358 lr=0.00010
+2026-12-01T11:21:07Z [STEP] run=2 epoch=21 step=07 train_loss=0.00347 lr=0.00010
+2026-12-01T11:21:08Z [STEP] run=2 epoch=21 step=08 train_loss=0.00337 lr=0.00010
+2026-12-01T11:21:09Z [STEP] run=2 epoch=21 step=09 train_loss=0.00327 lr=0.00010
+2026-12-01T11:21:10Z [STEP] run=2 epoch=21 step=10 train_loss=0.00317 lr=0.00010
+2026-12-01T11:21:59Z [EVAL] run=2 epoch=21 train_loss=0.00317 val_loss=0.04317 grad_norm=1.842 ckpt=ckpt_r2_e21.pt
+2026-12-01T11:22:01Z [STEP] run=2 epoch=22 step=01 train_loss=0.00307 lr=0.00010
+2026-12-01T11:22:02Z [STEP] run=2 epoch=22 step=02 train_loss=0.00298 lr=0.00010
+2026-12-01T11:22:03Z [STEP] run=2 epoch=22 step=03 train_loss=0.00289 lr=0.00010
+2026-12-01T11:22:04Z [STEP] run=2 epoch=22 step=04 train_loss=0.00280 lr=0.00010
+2026-12-01T11:22:05Z [STEP] run=2 epoch=22 step=05 train_loss=0.00272 lr=0.00010
+2026-12-01T11:22:06Z [STEP] run=2 epoch=22 step=06 train_loss=0.00264 lr=0.00010
+2026-12-01T11:22:07Z [STEP] run=2 epoch=22 step=07 train_loss=0.00256 lr=0.00010
+2026-12-01T11:22:08Z [STEP] run=2 epoch=22 step=08 train_loss=0.00248 lr=0.00010
+2026-12-01T11:22:09Z [STEP] run=2 epoch=22 step=09 train_loss=0.00241 lr=0.00010
+2026-12-01T11:22:10Z [STEP] run=2 epoch=22 step=10 train_loss=0.00234 lr=0.00010
+2026-12-01T11:22:59Z [EVAL] run=2 epoch=22 train_loss=0.00234 val_loss=0.04234 grad_norm=1.842 ckpt=ckpt_r2_e22.pt
+2026-12-01T11:23:01Z [STEP] run=2 epoch=23 step=01 train_loss=0.00227 lr=0.00010
+2026-12-01T11:23:02Z [STEP] run=2 epoch=23 step=02 train_loss=0.00220 lr=0.00010
+2026-12-01T11:23:03Z [STEP] run=2 epoch=23 step=03 train_loss=0.00213 lr=0.00010
+2026-12-01T11:23:04Z [STEP] run=2 epoch=23 step=04 train_loss=0.00207 lr=0.00010
+2026-12-01T11:23:05Z [STEP] run=2 epoch=23 step=05 train_loss=0.00201 lr=0.00010
+2026-12-01T11:23:06Z [STEP] run=2 epoch=23 step=06 train_loss=0.00195 lr=0.00010
+2026-12-01T11:23:07Z [STEP] run=2 epoch=23 step=07 train_loss=0.00189 lr=0.00010
+2026-12-01T11:23:08Z [STEP] run=2 epoch=23 step=08 train_loss=0.00183 lr=0.00010
+2026-12-01T11:23:09Z [STEP] run=2 epoch=23 step=09 train_loss=0.00178 lr=0.00010
+2026-12-01T11:23:10Z [STEP] run=2 epoch=23 step=10 train_loss=0.00172 lr=0.00010
+2026-12-01T11:23:59Z [EVAL] run=2 epoch=23 train_loss=0.00172 val_loss=0.04172 grad_norm=1.842 ckpt=ckpt_r2_e23.pt
+2026-12-01T11:24:01Z [STEP] run=2 epoch=24 step=01 train_loss=0.00167 lr=0.00010
+2026-12-01T11:24:02Z [STEP] run=2 epoch=24 step=02 train_loss=0.00162 lr=0.00010
+2026-12-01T11:24:03Z [STEP] run=2 epoch=24 step=03 train_loss=0.00157 lr=0.00010
+2026-12-01T11:24:04Z [STEP] run=2 epoch=24 step=04 train_loss=0.00153 lr=0.00010
+2026-12-01T11:24:05Z [STEP] run=2 epoch=24 step=05 train_loss=0.00148 lr=0.00010
+2026-12-01T11:24:06Z [STEP] run=2 epoch=24 step=06 train_loss=0.00144 lr=0.00010
+2026-12-01T11:24:07Z [STEP] run=2 epoch=24 step=07 train_loss=0.00139 lr=0.00010
+2026-12-01T11:24:08Z [STEP] run=2 epoch=24 step=08 train_loss=0.00135 lr=0.00010
+2026-12-01T11:24:09Z [STEP] run=2 epoch=24 step=09 train_loss=0.00131 lr=0.00010
+2026-12-01T11:24:10Z [STEP] run=2 epoch=24 step=10 train_loss=0.00127 lr=0.00010
+2026-12-01T11:24:59Z [EVAL] run=2 epoch=24 train_loss=0.00127 val_loss=0.04127 grad_norm=1.842 ckpt=ckpt_r2_e24.pt
+2026-12-01T11:25:01Z [STEP] run=2 epoch=25 step=01 train_loss=0.00123 lr=0.00010
+2026-12-01T11:25:02Z [STEP] run=2 epoch=25 step=02 train_loss=0.00120 lr=0.00010
+2026-12-01T11:25:03Z [STEP] run=2 epoch=25 step=03 train_loss=0.00116 lr=0.00010
+2026-12-01T11:25:04Z [STEP] run=2 epoch=25 step=04 train_loss=0.00112 lr=0.00010
+2026-12-01T11:25:05Z [STEP] run=2 epoch=25 step=05 train_loss=0.00109 lr=0.00010
+2026-12-01T11:25:06Z [STEP] run=2 epoch=25 step=06 train_loss=0.00106 lr=0.00010
+2026-12-01T11:25:07Z [STEP] run=2 epoch=25 step=07 train_loss=0.00103 lr=0.00010
+2026-12-01T11:25:08Z [STEP] run=2 epoch=25 step=08 train_loss=0.00100 lr=0.00010
+2026-12-01T11:25:09Z [STEP] run=2 epoch=25 step=09 train_loss=0.00097 lr=0.00010
+2026-12-01T11:25:10Z [STEP] run=2 epoch=25 step=10 train_loss=0.00094 lr=0.00010
+2026-12-01T11:25:59Z [EVAL] run=2 epoch=25 train_loss=0.00094 val_loss=0.04094 grad_norm=1.842 ckpt=ckpt_r2_e25.pt
