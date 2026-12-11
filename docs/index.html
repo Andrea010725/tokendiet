@@ -335,30 +335,30 @@
   </section>
 
   <section>
-    <h2><span class="idx">04</span> 30-Second Setup (MCP &amp; CLI)</h2>
+    <h2><span class="idx">04</span> 30-Second Setup (Zero-Clone <code>uvx</code> MCP &amp; CLI)</h2>
     <div class="grid-2">
-      <pre>// MCP config (Claude Code / Cursor / Codex / Antigravity)
+      <pre>// Zero-clone MCP config (Cursor / Codex / Antigravity)
 {
   "mcpServers": {
     "tokendiet": {
-      "command": "python3",
-      "args": ["-m", "tokendiet", "mcp"]
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Andrea010725/tokendiet", "tokendiet", "mcp"],
+      "env": { "PYTHONUNBUFFERED": "1" }
     }
   }
 }
 
-// Exposes 4 deterministic tools:
-// tokendiet_inspect  · tokendiet_zoom
-// tokendiet_run_cmd  · tokendiet_gate</pre>
-      <pre># Install (pure stdlib; optional numpy for .npz &amp; numeric checks)
-pip install -e ".[numeric]"
-
-# CLI usage
-tokendiet inspect examples/sample_train.log
+// Claude Code 1-liner:
+// claude mcp add tokendiet -e PYTHONUNBUFFERED=1 -- \
+//   uvx --from git+https://github.com/Andrea010725/tokendiet tokendiet mcp</pre>
+      <pre># CLI &amp; stdin piping (pure stdlib; optional numpy)
+cat examples/sample_train.log | tokendiet inspect -
 tokendiet inspect tokendiet/ --glob "*.py"
 tokendiet zoom tokendiet/gate.py:check_gradcheck --with-deps
 tokendiet run-cmd -- python3 -m unittest discover -s tests -q
-tokendiet gate examples/focal_loss.gate.py</pre>
+tokendiet init-gate examples/focal_loss.py
+tokendiet gate examples/focal_loss.gate.py
+tokendiet gate examples/masked_attention.gate.py</pre>
     </div>
   </section>
 

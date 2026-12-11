@@ -4,7 +4,9 @@ Core primitives:
 - Unsupervised log template clustering (collapses repetitive training/CI progress lines)
 - Structured CSV / TSV / JSON / JSONL / NPZ / NPY schema and anomaly profiling
 - Python AST contract skeletons (signatures, docstrings, 1-hop local imports)
-- On-demand symbol/line-range expansion (`zoom_target`), optionally bundled with 1-hop deps
+- On-demand symbol/line-range expansion (`zoom_target`), decorator-aware and with optional 1-hop deps
+- `.gitignore`-aware workspace scanning that skips binary model weights automatically
+- Stdin stream distillation (`tokendiet inspect -`) for piping logs or command output
 - Crash-line pinning (+-N lines around failing code) and deterministic error classification
 """
 
@@ -256,6 +258,30 @@ def distill_log(
     )
 
 
+def distill_stream(text: str, name: str = "stdin") -> DistillResult:
+    """Distill piped text from stdin (auto-detecting JSON/JSONL vs tracebacks vs logs)."""
+    stripped = text.strip()
+    if not stripped:
+        out = f"STREAM {name}: (empty)"
+        return DistillResult(out, len(text), len(out), 0, estimate_tokens(out))
+
+    # Detect JSON document
+    if (stripped.startswith("{") and stripped.endswith("}")) or (stripped.startswith("[") and stripped.endswith("]")):
+        try:
+            data = json.loads(stripped)
+            if len(stripped) > 1200:
+                out = f"JSON {name} ({len(stripped)} chars):\n  schema: {_json_shape(data)}"
+                return DistillResult(out, len(text), len(out), estimate_tokens(text), estimate_tokens(out))
+        except json.JSONDecodeError:
+            pass
+
+    # Detect Python traceback stream
+    if "Traceback (most recent call last):" in text and len(text.splitlines()) <= 120:
+        return distill_error(text)
+
+    return distill_log(text, name=name)
+
+
 def _is_missing_cell(val: str) -> bool:
     s = val.strip().lower()
     return s in ("", "na", "n/a", "nan", "null", "none", "inf", "-inf")
@@ -343,25 +369,26 @@ def distill_csv(path: Path, max_scan_rows: int = 5000) -> DistillResult:
     )
 
 
+def _json_shape(obj: object, depth: int = 0) -> str:
+    if depth > 2:
+        return type(obj).__name__
+    if isinstance(obj, dict):
+        keys = list(obj.keys())
+        shown = ", ".join(f"{k}: {_json_shape(obj[k], depth + 1)}" for k in keys[:8])
+        more = f", ...(+{len(keys) - 8})" if len(keys) > 8 else ""
+        return "{" + shown + more + "}"
+    if isinstance(obj, list):
+        inner = _json_shape(obj[0], depth + 1) if obj else "empty"
+        return f"list[{len(obj)} of {inner}]"
+    return type(obj).__name__
+
+
 def distill_json_file(path: Path) -> DistillResult:
     """Profile JSON or JSONL schema without dumping large arrays or records."""
     raw = path.read_text(encoding="utf-8", errors="ignore")
     if len(raw) <= 1200:
         out = f"JSON {path.name} ({len(raw)} chars):\n{raw.strip()}"
         return DistillResult(out, len(raw), len(out), estimate_tokens(raw), estimate_tokens(out))
-
-    def _shape(obj: object, depth: int = 0) -> str:
-        if depth > 2:
-            return type(obj).__name__
-        if isinstance(obj, dict):
-            keys = list(obj.keys())
-            shown = ", ".join(f"{k}: {_shape(obj[k], depth + 1)}" for k in keys[:8])
-            more = f", ...(+{len(keys) - 8})" if len(keys) > 8 else ""
-            return "{" + shown + more + "}"
-        if isinstance(obj, list):
-            inner = _shape(obj[0], depth + 1) if obj else "empty"
-            return f"list[{len(obj)} of {inner}]"
-        return type(obj).__name__
 
     parts = [f"JSON {path.name} ({len(raw)} chars):"]
     if path.suffix.lower() == ".jsonl":
@@ -370,13 +397,13 @@ def distill_json_file(path: Path) -> DistillResult:
         if lines:
             try:
                 first_obj = json.loads(lines[0])
-                parts.append(f"  schema[0]: {_shape(first_obj)}")
+                parts.append(f"  schema[0]: {_json_shape(first_obj)}")
             except json.JSONDecodeError:
                 parts.append(f"  first_line: {lines[0][:180]}")
     else:
         try:
             data = json.loads(raw)
-            parts.append(f"  schema: {_shape(data)}")
+            parts.append(f"  schema: {_json_shape(data)}")
         except json.JSONDecodeError as exc:
             parts.append(f"  parse_error: {exc}")
 
@@ -440,6 +467,15 @@ def _is_not_implemented_stub(node: ast.AST) -> bool:
     return False
 
 
+def _node_start_line(node: ast.AST) -> int:
+    """Return the first line of a function/class including any decorators."""
+    lineno = getattr(node, "lineno", 1)
+    decs = getattr(node, "decorator_list", ())
+    if decs:
+        return min(lineno, *(getattr(d, "lineno", lineno) for d in decs))
+    return lineno
+
+
 def _format_func_sig(node: ast.AST, include_full_doc: bool = True) -> List[str]:
     assert isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     args = []
@@ -452,7 +488,8 @@ def _format_func_sig(node: ast.AST, include_full_doc: bool = True) -> List[str]:
         args.append(f"**{node.args.kwarg.arg}")
     ret = f" -> {ast.unparse(node.returns)}" if hasattr(ast, "unparse") and node.returns else ""
     stub_tag = " [STUB]" if _is_not_implemented_stub(node) else ""
-    header = f"  - def {node.name}({', '.join(args)}){ret} (L{node.lineno}-{node.end_lineno}){stub_tag}"
+    start_ln = _node_start_line(node)
+    header = f"  - def {node.name}({', '.join(args)}){ret} (L{start_ln}-{node.end_lineno}){stub_tag}"
     out = [header]
     doc = ast.get_docstring(node)
     if doc:
@@ -526,8 +563,11 @@ def distill_python(path: Path, inline_max_chars: int = 900, include_full_doc: bo
             methods = [
                 n.name for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
             ]
+            shown_m = methods[:10]
+            extra_m = f" (+{len(methods) - 10} more)" if len(methods) > 10 else ""
+            start_ln = _node_start_line(node)
             defs.append(
-                f"  - class {node.name} (L{node.lineno}-{node.end_lineno}): methods={methods[:10]}"
+                f"  - class {node.name} (L{start_ln}-{node.end_lineno}): methods={shown_m}{extra_m}"
             )
             cdoc = ast.get_docstring(node)
             if cdoc:
@@ -607,7 +647,7 @@ def zoom_target(
     context_lines: int = 2,
     with_deps: bool = False,
 ) -> DistillResult:
-    """Expand only the requested function/class or line range from a file.
+    """Expand only the requested function/class (including decorators) or line range from a file.
 
     Set `with_deps=True` to append compact L1 signatures of 1-hop local imports in the same call,
     avoiding extra agent tool round-trips.
@@ -645,7 +685,8 @@ def zoom_target(
                 if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
             ]
             raise ValueError(f"Symbol `{symbol}` not found in {fp.name}. Available: {avail}")
-        lo = max(1, target_node.lineno - context_lines)
+        node_lo = _node_start_line(target_node)
+        lo = max(1, node_lo - context_lines)
         hi = min(n_lines, (target_node.end_lineno or target_node.lineno) + context_lines)
         header = f"=== ZOOM {fp.name}:{symbol} (L{lo}-{hi} of {n_lines}) ==="
     elif start_line is not None:
@@ -716,28 +757,73 @@ def distill_file(path: Path) -> DistillResult:
     return DistillResult(out, len(raw), len(out), estimate_tokens(raw), estimate_tokens(out))
 
 
+def _load_gitignore_rules(root: Path) -> List[Tuple[bool, bool, str]]:
+    """Parse root .gitignore into (is_negated, dir_only, pattern) tuples using pure stdlib."""
+    gi = root / ".gitignore"
+    if not gi.exists() or not gi.is_file():
+        return []
+    rules: List[Tuple[bool, bool, str]] = []
+    for raw in gi.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        neg = line.startswith("!")
+        if neg:
+            line = line[1:].strip()
+        dir_only = line.endswith("/")
+        pat = line.strip("/")
+        if pat:
+            rules.append((neg, dir_only, pat))
+    return rules
+
+
+def _is_gitignored(rel: Path, rules: Sequence[Tuple[bool, bool, str]]) -> bool:
+    if not rules:
+        return False
+    rel_posix = rel.as_posix()
+    parts = rel.parts
+    ignored = False
+    for neg, dir_only, pat in rules:
+        if dir_only:
+            # Matches any parent directory segment of this file
+            matched = any(fnmatch.fnmatch(part, pat) for part in parts[:-1]) or (
+                "/" in pat and fnmatch.fnmatch("/".join(parts[:-1]), pat)
+            )
+        elif "/" in pat:
+            matched = fnmatch.fnmatch(rel_posix, pat)
+        else:
+            matched = fnmatch.fnmatch(rel.name, pat) or any(fnmatch.fnmatch(part, pat) for part in parts[:-1])
+        if matched:
+            ignored = not neg
+    return ignored
+
+
 def distill_workspace(
     root: Path,
     max_files: int = 25,
     pattern: Optional[str] = None,
     exclude_names: Optional[Sequence[str]] = None,
+    respect_gitignore: bool = True,
 ) -> DistillResult:
     """Walk a workspace or file and produce a high-signal compiled overview.
 
-    Prioritizes Python source and structured data/log files, skips binary artifacts cleanly,
-    and explicitly reports omitted files when truncated by `max_files`.
+    Respects root `.gitignore`, prioritizes Python source and structured data/log files,
+    skips binary artifacts cleanly, and reports omitted files when truncated by `max_files`.
     """
     root = root.resolve()
     if root.is_file():
         return distill_file(root)
 
     excluded = set(exclude_names or ())
+    gi_rules = _load_gitignore_rules(root) if respect_gitignore else []
     matched: List[Path] = []
     for p in root.rglob("*"):
         rel = p.relative_to(root)
         if any(part in IGNORE_DIRS or part.startswith(".") for part in rel.parts):
             continue
         if not p.is_file() or p.name in excluded:
+            continue
+        if _is_gitignored(rel, gi_rules):
             continue
         if pattern:
             rel_posix = rel.as_posix()
@@ -800,7 +886,7 @@ def classify_error(raw_output: str) -> str:
         return "syntax"
     if any(k in raw_output for k in ("AssertionError", "NotImplementedError", "FAILED", "mismatch")):
         return "assertion"
-    if "Error:" in raw_output or "Traceback" in raw_output:
+    if "Error:" in raw_output or "Traceback" in raw_output or "CommandNotFound" in raw_output:
         return "runtime"
     return "unknown"
 
@@ -922,6 +1008,11 @@ def run_and_distill(
         err_res = distill_error(combined, workdir=work)
         err_res.metadata["exit_code"] = proc.returncode
         return proc.returncode, err_res
+    except FileNotFoundError:
+        msg = f"CommandNotFound: executable `{command[0]}` not found in PATH"
+        res = distill_error(msg, workdir=work)
+        res.metadata["exit_code"] = 127
+        return 127, res
     except subprocess.TimeoutExpired:
         msg = f"TimeoutExpired: command timed out after {timeout}s ({' '.join(command)})"
         res = distill_error(msg, workdir=work)

@@ -1,7 +1,12 @@
-"""Comprehensive test suite for tokendiet (distill, gate, CLI, and MCP server)."""
+"""Comprehensive test suite for tokendiet (distill, gate, CLI, and MCP server).
+
+Runs cleanly both in pure-stdlib environments (auto-skipping optional numpy tests)
+and with numpy installed.
+"""
 
 from __future__ import annotations
 
+import ast
 import json
 import subprocess
 import sys
@@ -9,12 +14,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np  # type: ignore
+
+    HAS_NUMPY = True
+except ImportError:
+    np = None  # type: ignore
+    HAS_NUMPY = False
 
 from tokendiet import __version__
 from tokendiet.distill import (
     distill_file,
     distill_log,
+    distill_stream,
     distill_with_deps,
     distill_workspace,
     run_and_distill,
@@ -28,13 +40,14 @@ from tokendiet.gate import (
     check_idempotent,
     check_permutation_invariance,
     run_gate,
+    scaffold_gate,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 class TestDistill(unittest.TestCase):
-    def test_unsupervised_log_clustering(self) -> None:
+    def test_unsupervised_log_clustering_and_stream(self) -> None:
         lines = ["# training run metadata"]
         for i in range(1, 401):
             lines.append(f"2026-12-01T12:00:{i % 60:02d}Z worker=0 step={i} loss={2.5 / i:.4f} lr=0.001")
@@ -48,7 +61,11 @@ class TestDistill(unittest.TestCase):
         self.assertIn("CHECKPOINT saved", res.text)
         self.assertIn("grad_norm=NaN", res.text)
 
-    def test_csv_json_npz_python_and_binary_skip(self) -> None:
+        s_res = distill_stream(raw, name="stdin")
+        self.assertIn("x400", s_res.text)
+        self.assertIn("grad_norm=NaN", s_res.text)
+
+    def test_csv_python_and_binary_skip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
             csv_p = td / "metrics.csv"
@@ -56,16 +73,15 @@ class TestDistill(unittest.TestCase):
             c_res = distill_file(csv_p)
             self.assertIn("missing=1", c_res.text)
 
-            npz_p = td / "arr.npz"
-            np.savez(npz_p, a=np.array([1.0, np.nan, 3.0]), b=np.arange(6).reshape(2, 3))
-            n_res = distill_file(npz_p)
-            self.assertIn("non_finite=1", n_res.text)
-            self.assertIn("shape=(2, 3)", n_res.text)
-
+            methods = "\n".join(f"    def m{i}(self): return {i}" for i in range(12))
             py_p = td / "mod.py"
-            py_p.write_text("import math\ndef foo(x: float) -> float:\n    raise NotImplementedError\n", encoding="utf-8")
+            py_p.write_text(
+                f"import math\nclass Big:\n{methods}\n\ndef foo(x: float) -> float:\n    raise NotImplementedError\n",
+                encoding="utf-8",
+            )
             p_res = distill_file(py_p)
             self.assertIn("[STUB]", p_res.text)
+            self.assertIn("(+2 more)", p_res.text)
             self.assertEqual(p_res.metadata.get("stubs"), ["foo"])
 
             ckpt_p = td / "weights.pt"
@@ -75,11 +91,24 @@ class TestDistill(unittest.TestCase):
             self.assertTrue(b_res.metadata.get("binary"))
 
             ws_res = distill_workspace(td)
-            self.assertEqual(ws_res.metadata.get("files"), 4)
+            self.assertEqual(ws_res.metadata.get("files"), 3)
 
-    def test_workspace_glob_priority_and_truncation_notice(self) -> None:
+    @unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+    def test_npz_profiling(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            npz_p = Path(tmp) / "arr.npz"
+            np.savez(npz_p, a=np.array([1.0, np.nan, 3.0]), b=np.arange(6).reshape(2, 3))
+            n_res = distill_file(npz_p)
+            self.assertIn("non_finite=1", n_res.text)
+            self.assertIn("shape=(2, 3)", n_res.text)
+
+    def test_workspace_gitignore_glob_priority_and_truncation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
+            (td / ".gitignore").write_text("outputs/\n*.tmp\n", encoding="utf-8")
+            (td / "outputs").mkdir()
+            (td / "outputs" / "huge.log").write_text("ignored\n" * 100, encoding="utf-8")
+            (td / "scratch.tmp").write_text("ignored\n", encoding="utf-8")
             for i in range(5):
                 (td / f"note_{i}.txt").write_text(f"note {i}\n", encoding="utf-8")
             (td / "core.py").write_text("def run() -> int:\n    return 1\n", encoding="utf-8")
@@ -87,15 +116,19 @@ class TestDistill(unittest.TestCase):
             ws = distill_workspace(td, max_files=2)
             self.assertEqual(ws.metadata.get("files"), 2)
             self.assertEqual(ws.metadata.get("omitted"), 4)
-            # Python source must be prioritized ahead of plain .txt files
             self.assertIn("[core.py]", ws.text)
+            self.assertNotIn("huge.log", ws.text)
+            self.assertNotIn("scratch.tmp", ws.text)
             self.assertIn("4 additional files omitted", ws.text)
+
+            ws_no_gi = distill_workspace(td, max_files=20, respect_gitignore=False)
+            self.assertIn("outputs/huge.log", ws_no_gi.text)
 
             ws_py = distill_workspace(td, pattern="*.py")
             self.assertEqual(ws_py.metadata.get("files"), 1)
             self.assertIn("[core.py]", ws_py.text)
 
-    def test_zoom_with_one_hop_deps(self) -> None:
+    def test_zoom_includes_decorators_and_one_hop_deps(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
             (td / "helper_math.py").write_text(
@@ -106,12 +139,15 @@ class TestDistill(unittest.TestCase):
             main_p = td / "pipeline.py"
             main_p.write_text(
                 "from helper_math import safe_div\n\n"
+                "def tag(fn):\n    return fn\n\n"
                 "def unused_big() -> int:\n" + "    x = 1\n" * 40 + "    return x\n\n"
+                "@tag\n"
                 "def ratio(x: float, y: float) -> float:\n    return safe_div(x, y)\n",
                 encoding="utf-8",
             )
 
-            z = zoom_target(main_p, symbol="ratio", with_deps=True)
+            z = zoom_target(main_p, symbol="ratio", context_lines=0, with_deps=True)
+            self.assertIn("@tag", z.text)
             self.assertIn("def ratio", z.text)
             self.assertNotIn("def unused_big", z.text)
             self.assertIn("helper_math.py", z.text)
@@ -122,7 +158,7 @@ class TestDistill(unittest.TestCase):
             self.assertIn("helper_math.py", ctx.text)
             self.assertNotIn("unrelated.py", ctx.text)
 
-    def test_error_pinning_and_run_cmd(self) -> None:
+    def test_error_pinning_and_missing_executable(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             td = Path(tmp)
             script = td / "boom.py"
@@ -136,13 +172,23 @@ class TestDistill(unittest.TestCase):
             self.assertIn(">>>   3|     return 1 / (y - 1)", res.text)
             self.assertIn("passthrough", res.format_header("run-cmd"))
 
+            miss_code, miss_res = run_and_distill(["__nonexistent_tokendiet_binary_xyz__"], cwd=td)
+            self.assertEqual(miss_code, 127)
+            self.assertIn("CommandNotFound", miss_res.text)
+
 
 class TestEvidenceGate(unittest.TestCase):
-    def test_example_focal_loss_gate_accepts_reference(self) -> None:
-        receipt = run_gate(REPO_ROOT / "examples" / "focal_loss.gate.py")
-        self.assertEqual(receipt.decision, GateDecision.ACCEPT, msg=receipt.render())
-        self.assertEqual(receipt.missing_layers, [])
+    @unittest.skipUnless(HAS_NUMPY, "numpy not installed")
+    def test_example_gates_accept_reference(self) -> None:
+        r_focal = run_gate(REPO_ROOT / "examples" / "focal_loss.gate.py")
+        self.assertEqual(r_focal.decision, GateDecision.ACCEPT, msg=r_focal.render())
+        self.assertEqual(r_focal.missing_layers, [])
 
+        r_attn = run_gate(REPO_ROOT / "examples" / "masked_attention.gate.py")
+        self.assertEqual(r_attn.decision, GateDecision.ACCEPT, msg=r_attn.render())
+        self.assertEqual(r_attn.missing_layers, [])
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy not installed")
     def test_three_layer_gate_catches_vacuous_and_plain_ce(self) -> None:
         gate_src = (REPO_ROOT / "examples" / "focal_loss.gate.py").read_text(encoding="utf-8")
 
@@ -195,6 +241,15 @@ class TestEvidenceGate(unittest.TestCase):
             self.assertEqual(receipt.decision, GateDecision.INSUFFICIENT_EVIDENCE)
             self.assertEqual(len(receipt.missing_layers), 3)
 
+    def test_scaffold_gate_generates_valid_three_layer_python(self) -> None:
+        code = scaffold_gate(REPO_ROOT / "examples" / "focal_loss.py")
+        ast.parse(code)
+        self.assertIn("from focal_loss import multiclass_focal_loss_and_grad", code)
+        self.assertIn("@contract", code)
+        self.assertIn("@self_consistency", code)
+        self.assertIn("@definition_anchor", code)
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy not installed")
     def test_programmatic_gate_suite_and_math_primitives(self) -> None:
         suite = GateSuite(name="math_suite")
         suite.add(EvidenceLayer.CONTRACT, lambda: "ok", name="c1")
@@ -219,7 +274,7 @@ class TestEvidenceGate(unittest.TestCase):
 
 
 class TestCLIAndMCP(unittest.TestCase):
-    def test_cli_subcommands(self) -> None:
+    def test_cli_subcommands_and_stdin_pipe(self) -> None:
         p_ver = subprocess.run(
             [sys.executable, "-m", "tokendiet", "--version"],
             cwd=str(REPO_ROOT),
@@ -230,25 +285,28 @@ class TestCLIAndMCP(unittest.TestCase):
         self.assertEqual(p_ver.returncode, 0)
         self.assertIn(__version__, p_ver.stdout)
 
-        p_log = subprocess.run(
-            [sys.executable, "-m", "tokendiet", "inspect", "examples/sample_train.log"],
+        log_text = (REPO_ROOT / "examples" / "sample_train.log").read_text(encoding="utf-8")
+        p_stdin = subprocess.run(
+            [sys.executable, "-m", "tokendiet", "inspect", "-"],
+            cwd=str(REPO_ROOT),
+            input=log_text,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(p_stdin.returncode, 0, msg=p_stdin.stderr)
+        self.assertIn("val_loss=NaN", p_stdin.stdout)
+        self.assertIn("-91.", p_stdin.stdout)
+
+        p_init = subprocess.run(
+            [sys.executable, "-m", "tokendiet", "init-gate", "examples/masked_attention.py"],
             cwd=str(REPO_ROOT),
             capture_output=True,
             text=True,
             timeout=10,
         )
-        self.assertEqual(p_log.returncode, 0, msg=p_log.stderr)
-        self.assertIn("val_loss=NaN", p_log.stdout)
-
-        p_gate = subprocess.run(
-            [sys.executable, "-m", "tokendiet", "gate", "examples/focal_loss.gate.py"],
-            cwd=str(REPO_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=15,
-        )
-        self.assertEqual(p_gate.returncode, 0, msg=p_gate.stderr)
-        self.assertIn("Decision: ACCEPT", p_gate.stdout)
+        self.assertEqual(p_init.returncode, 0, msg=p_init.stderr)
+        self.assertIn("@definition_anchor", p_init.stdout)
 
     def test_mcp_stdio_roundtrip(self) -> None:
         reqs = [
@@ -297,6 +355,9 @@ class TestCLIAndMCP(unittest.TestCase):
             tool_names,
             ["tokendiet_inspect", "tokendiet_zoom", "tokendiet_run_cmd", "tokendiet_gate"],
         )
+        # Ensure MCP inspect description steers agents toward native grep for known symbol searches
+        inspect_desc = replies[1]["result"]["tools"][0]["description"]
+        self.assertIn("grep", inspect_desc)
         self.assertFalse(replies[2]["result"]["isError"])
         self.assertIn("tokendiet_inspect", replies[2]["result"]["content"][0]["text"])
         self.assertFalse(replies[3]["result"]["isError"])

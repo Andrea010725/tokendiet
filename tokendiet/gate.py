@@ -16,6 +16,7 @@ Decisions are strictly three-valued:
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import subprocess
@@ -629,4 +630,47 @@ def run_gate(
             "Tag checks with @contract / @self_consistency / @definition_anchor, or use `tokendiet run-cmd` for plain pass/fail."
         ),
         duration_ms=dt,
+    )
+
+
+def scaffold_gate(target_file: Path) -> str:
+    """Generate a starter three-layer `.gate.py` template from a Python module's public functions."""
+    fp = Path(target_file).resolve()
+    src = fp.read_text(encoding="utf-8", errors="ignore")
+    tree = ast.parse(src)
+    funcs = [
+        node.name
+        for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_")
+    ]
+    mod_name = fp.stem
+    primary = funcs[0] if funcs else "target_fn"
+    imports_str = ", ".join(funcs[:6]) if funcs else primary
+
+    return (
+        f'"""Three-layer verification gate for `{fp.name}`.\n\n'
+        f"Run with: tokendiet gate {mod_name}.gate.py\n"
+        f'"""\n\n'
+        f"from __future__ import annotations\n\n"
+        f"from {mod_name} import {imports_str}\n"
+        f"from tokendiet.gate import (\n"
+        f"    contract,\n"
+        f"    definition_anchor,\n"
+        f"    self_consistency,\n"
+        f")\n\n\n"
+        f"@contract\n"
+        f"def test_{primary}_contract() -> str:\n"
+        f'    """Verify shapes, dtypes, and boundary / extreme-value stability."""\n'
+        f"    # TODO: call {primary}(...) on boundary/extreme inputs and assert finite shapes/dtypes\n"
+        f'    raise NotImplementedError("Fill in @contract check for {primary}")\n\n\n'
+        f"@self_consistency\n"
+        f"def test_{primary}_invariants() -> str:\n"
+        f'    """Verify internal invariants (e.g. check_gradcheck, permutation invariance, conservation)."""\n'
+        f"    # TODO: check mathematical self-consistency of {primary}\n"
+        f'    raise NotImplementedError("Fill in @self_consistency check for {primary}")\n\n\n'
+        f"@definition_anchor\n"
+        f"def test_{primary}_definition_anchor() -> str:\n"
+        f'    """Ground semantics via a degenerate limit, analytical closed form, or naive reference."""\n'
+        f"    # TODO: compare {primary} against an independent analytical point or reference\n"
+        f'    raise NotImplementedError("Fill in @definition_anchor check for {primary}")\n'
     )

@@ -28,6 +28,11 @@ classifiers = [
 [project.optional-dependencies]
 numeric = ["numpy>=1.24"]
 
+[project.urls]
+Homepage = "https://github.com/Andrea010725/tokendiet"
+Repository = "https://github.com/Andrea010725/tokendiet"
+Issues = "https://github.com/Andrea010725/tokendiet/issues"
+
 [project.scripts]
 tokendiet = "tokendiet.cli:main"
 

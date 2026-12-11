@@ -1,4 +1,4 @@
-"""Command-line interface: `tokendiet inspect | zoom | run-cmd | gate | mcp`."""
+"""Command-line interface: `tokendiet inspect | zoom | run-cmd | gate | init-gate | mcp`."""
 
 from __future__ import annotations
 
@@ -9,17 +9,26 @@ from pathlib import Path
 from typing import List, Optional
 
 from tokendiet import __version__
-from tokendiet.distill import distill_workspace, run_and_distill, zoom_target
-from tokendiet.gate import GateDecision, run_gate
+from tokendiet.distill import distill_stream, distill_workspace, run_and_distill, zoom_target
+from tokendiet.gate import GateDecision, run_gate, scaffold_gate
 from tokendiet.mcp_server import serve_stdio
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
-    target = Path(args.path)
-    if not target.exists():
-        print(f"Error: path not found: {target}", file=sys.stderr)
-        return 1
-    res = distill_workspace(target, max_files=args.max_files, pattern=args.glob or None)
+    if args.path == "-":
+        raw = sys.stdin.read()
+        res = distill_stream(raw, name="stdin")
+    else:
+        target = Path(args.path)
+        if not target.exists():
+            print(f"Error: path not found: {target}", file=sys.stderr)
+            return 1
+        res = distill_workspace(
+            target,
+            max_files=args.max_files,
+            pattern=args.glob or None,
+            respect_gitignore=not args.no_gitignore,
+        )
     if args.json:
         print(json.dumps(res.to_dict(), indent=2, ensure_ascii=False))
         return 0
@@ -85,6 +94,28 @@ def _cmd_gate(args: argparse.Namespace) -> int:
     return 1
 
 
+def _cmd_init_gate(args: argparse.Namespace) -> int:
+    target = Path(args.target)
+    if not target.exists() or not target.is_file():
+        print(f"Error: Python file not found: {target}", file=sys.stderr)
+        return 1
+    try:
+        template = scaffold_gate(target)
+    except SyntaxError as exc:
+        print(f"Error: failed to parse {target}: {exc}", file=sys.stderr)
+        return 1
+    if args.output:
+        out_path = Path(args.output)
+        if out_path.exists() and not args.force:
+            print(f"Error: {out_path} already exists (pass --force to overwrite)", file=sys.stderr)
+            return 1
+        out_path.write_text(template, encoding="utf-8")
+        print(f"Wrote three-layer gate scaffold to {out_path}")
+        return 0
+    print(template, end="")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="tokendiet",
@@ -95,11 +126,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_ins = sub.add_parser(
         "inspect",
-        help="Distill a training/CI log, CSV, JSON, NPZ, Python file (L1 skeleton), or directory.",
+        help="Distill a log, CSV, JSON, NPZ, Python file (L1 skeleton), directory, or stdin (`-`).",
     )
-    p_ins.add_argument("path", help="File or directory to inspect.")
+    p_ins.add_argument("path", help="File, directory, or `-` to read from stdin.")
     p_ins.add_argument("--glob", default="", help="Optional glob filter for directories (e.g. '*.py').")
     p_ins.add_argument("--max-files", type=int, default=25, help="Max files when scanning a directory (default 25).")
+    p_ins.add_argument("--no-gitignore", action="store_true", help="Do not skip entries listed in root .gitignore.")
     p_ins.add_argument("--json", action="store_true", help="Output machine-readable JSON.")
     p_ins.set_defaults(func=_cmd_inspect)
 
@@ -133,6 +165,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("--timeout", type=int, default=25, help="Timeout in seconds (default 25).")
     p_gate.add_argument("--json", action="store_true", help="Output machine-readable JSON.")
     p_gate.set_defaults(func=_cmd_gate)
+
+    p_init = sub.add_parser(
+        "init-gate",
+        help="Scaffold a three-layer .gate.py template from a Python module's public functions.",
+    )
+    p_init.add_argument("target", help="Target Python module (e.g. src/loss.py).")
+    p_init.add_argument("-o", "--output", default="", help="Write scaffold to this file instead of stdout.")
+    p_init.add_argument("--force", action="store_true", help="Overwrite existing output file.")
+    p_init.set_defaults(func=_cmd_init_gate)
 
     p_mcp = sub.add_parser("mcp", help="Start the pure-stdlib stdio MCP server.")
     p_mcp.set_defaults(func=lambda _args: serve_stdio())

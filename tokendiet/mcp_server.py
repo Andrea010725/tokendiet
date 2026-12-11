@@ -23,9 +23,10 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "tokendiet_inspect",
         "description": (
-            "Deterministically distill a training/CI log (unsupervised template clustering), "
-            "CSV/JSON/NPZ dataset schema, Python L1 contract skeleton (signatures + docstrings + 1-hop deps), "
-            "or a directory before reading raw files."
+            "Deterministically distill noisy training/CI logs (unsupervised template clustering), "
+            "large/dirty CSV/TSV/JSONL schemas, binary .npz/.npy arrays, or an unfamiliar Python directory "
+            "(respects .gitignore and skips binary weights like .pt/.safetensors). "
+            "NOTE: Prefer native grep/rg when searching for a known symbol across a multi-file codebase."
         ),
         "inputSchema": {
             "type": "object",
@@ -40,9 +41,9 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "tokendiet_zoom",
         "description": (
-            "Expand a single Python function/class (e.g. symbol='MyClass.method') or line range "
-            "(e.g. symbol='40-80') without loading the full file. Optionally include 1-hop local "
-            "dependency skeletons in the same call to minimize tool round-trips."
+            "Expand a single Python function/class (including decorators, e.g. symbol='MyClass.method') "
+            "or line range (e.g. symbol='40-80') without loading the full file. Optionally set with_deps=true "
+            "to append 1-hop local dependency skeletons in the same call and avoid extra round-trips."
         ),
         "inputSchema": {
             "type": "object",
@@ -59,7 +60,7 @@ TOOLS: List[Dict[str, Any]] = [
         "name": "tokendiet_run_cmd",
         "description": (
             "Execute a shell/test command (e.g. pytest, unittest, training check) and return distilled "
-            "output with +-6 line crash context around failing user code."
+            "output with +-6 line crash context around failing user code. Compact outputs pass through untouched."
         ),
         "inputSchema": {
             "type": "object",
@@ -179,24 +180,35 @@ def handle_rpc_request(req: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 def serve_stdio() -> int:
     """Run MCP server over stdin/stdout (newline-delimited JSON-RPC 2.0)."""
-    for raw_line in sys.stdin:
-        line = raw_line.strip()
-        if not line:
-            continue
-        try:
-            req = json.loads(line)
-        except json.JSONDecodeError as exc:
-            err_resp = {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32700, "message": f"Parse error: {exc}"},
-            }
-            sys.stdout.write(json.dumps(err_resp) + "\n")
-            sys.stdout.flush()
-            continue
+    for stream in (sys.stdin, sys.stdout):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
 
-        resp = handle_rpc_request(req)
-        if resp is not None:
-            sys.stdout.write(json.dumps(resp) + "\n")
-            sys.stdout.flush()
+    try:
+        for raw_line in sys.stdin:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                req = json.loads(line)
+            except json.JSONDecodeError as exc:
+                err_resp = {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32700, "message": f"Parse error: {exc}"},
+                }
+                sys.stdout.write(json.dumps(err_resp) + "\n")
+                sys.stdout.flush()
+                continue
+
+            resp = handle_rpc_request(req)
+            if resp is not None:
+                sys.stdout.write(json.dumps(resp) + "\n")
+                sys.stdout.flush()
+    except BrokenPipeError:
+        return 0
     return 0

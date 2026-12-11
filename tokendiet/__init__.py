@@ -8,6 +8,7 @@ from tokendiet.distill import (
     distill_error,
     distill_file,
     distill_log,
+    distill_stream,
     distill_with_deps,
     distill_workspace,
     error_signature,
@@ -32,6 +33,7 @@ from tokendiet.gate import (
     contract,
     definition_anchor,
     run_gate,
+    scaffold_gate,
     self_consistency,
 )
 
@@ -44,6 +46,7 @@ __all__ = [
     "distill_error",
     "distill_file",
     "distill_log",
+    "distill_stream",
     "distill_with_deps",
     "distill_workspace",
     "error_signature",
@@ -67,4 +70,5 @@ __all__ = [
     "check_idempotent",
     "check_conservation",
     "run_gate",
+    "scaffold_gate",
 ]
